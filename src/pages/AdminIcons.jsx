@@ -84,6 +84,11 @@ export default function AdminIcons() {
     setPage(1);
   };
 
+  const goToPage = (nextPage) => {
+    setPage(nextPage);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
   const debouncedSearch = useDebouncedValue(search);
   // Only the latest request may update the list.
   const { begin: beginAssetsRequest } = useLatestRequest();
@@ -614,7 +619,7 @@ export default function AdminIcons() {
           <div className="flex items-center gap-2">
             <button
               type="button"
-              onClick={() => setPage((current) => Math.max(1, current - 1))}
+              onClick={() => goToPage(Math.max(1, pagination.page - 1))}
               disabled={pagination.page <= 1}
               className="inline-flex items-center gap-2 rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 px-3 py-2 text-sm font-semibold text-gray-700 dark:text-gray-200 transition-colors hover:bg-gray-50 dark:hover:bg-gray-800 disabled:cursor-not-allowed disabled:opacity-50"
             >
@@ -623,7 +628,7 @@ export default function AdminIcons() {
             </button>
             <button
               type="button"
-              onClick={() => setPage((current) => Math.min(pagination.pages, current + 1))}
+              onClick={() => goToPage(Math.min(pagination.pages, pagination.page + 1))}
               disabled={pagination.page >= pagination.pages}
               className="inline-flex items-center gap-2 rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 px-3 py-2 text-sm font-semibold text-gray-700 dark:text-gray-200 transition-colors hover:bg-gray-50 dark:hover:bg-gray-800 disabled:cursor-not-allowed disabled:opacity-50"
             >
