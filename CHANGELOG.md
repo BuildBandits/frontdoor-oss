@@ -10,6 +10,10 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 
 - Admin → Icons: moving to the previous or next page now scrolls back to the top, so the new page's icons are in view.
 
+### Security
+
+- **Plugin webhooks and DNS rebinding**: a backend webhook destination was checked by resolving its host once and then reached by `fetch`, which resolved it again. A host answering a public address to the check and a private one to the connection (DNS rebinding) could make Frontdoor deliver the event, with the plugin's `X-Frontdoor-Plugin-Secret` header, to a service on its internal network. The address is now checked inside the connection's own DNS lookup, IP literals are checked up front, redirects are still not followed and the 5-second limit covers the whole delivery. Exposure was limited: the plugin platform is locked off in current releases, and webhook URLs are set by administrators and approved by the owner.
+
 ## [1.7.0] — 2026-11-26
 
 Frontdoor now runs on Node.js 26 LTS: the Docker image moves to `node:26.13.1-bookworm-slim`, which also brings the Node.js security releases of 10 November 2026 (several High-severity fixes in `http`, `tls` and `http2`). Running from source keeps supporting Node.js 24. The group sync progress card now uses the Frontdoor colors.
