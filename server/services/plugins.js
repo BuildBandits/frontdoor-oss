@@ -645,9 +645,12 @@ export async function dispatchPluginEvent(eventName, payload = {}, context = {})
       summary.failed += 1;
       summary.errors.push({
         pluginId: row.id,
+        // Socket errors carry the resolved address; report only their code.
         message: error?.code === 'destination_not_public'
           ? 'Backend webhook destination is not allowed'
-          : (error instanceof Error ? error.message : String(error)),
+          : error?.code === 'timeout'
+            ? 'Backend webhook timed out'
+            : `Backend webhook delivery failed${typeof error?.code === 'string' ? ` (${error.code})` : ''}`,
       });
     }
   }

@@ -12,7 +12,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 
 ### Security
 
-- **Plugin webhooks and DNS rebinding**: a backend webhook destination was checked by resolving its host once and then reached by `fetch`, which resolved it again. A host answering a public address to the check and a private one to the connection (DNS rebinding) could make Frontdoor deliver the event, with the plugin's `X-Frontdoor-Plugin-Secret` header, to a service on its internal network. The address is now checked inside the connection's own DNS lookup, IP literals are checked up front, redirects are still not followed and the 5-second limit covers the whole delivery. Exposure was limited: the plugin platform is locked off in current releases, and webhook URLs are set by administrators and approved by the owner.
+- **Plugin webhooks and DNS rebinding**: a backend webhook destination was checked by resolving its host once and then reached by `fetch`, which resolved it again. A host answering a public address to the check and a private one to the connection (DNS rebinding) could make Frontdoor deliver the event, with the plugin's `X-Frontdoor-Plugin-Secret` header, to a service on its internal network. The address is now checked inside the connection's own DNS lookup, IP literals are checked up front, redirects are still not followed and the 5-second limit covers the whole delivery. Failed deliveries report only the error code, not the address the host resolved to. Exposure was limited: the plugin platform is locked off in current releases, and webhook URLs are set by administrators and approved by the owner.
 
 ## [1.7.0] — 2026-11-26
 

@@ -6,6 +6,7 @@ import test, { after, before } from 'node:test';
 import assert from 'node:assert/strict';
 import dns from 'node:dns';
 import http from 'node:http';
+import { EventEmitter } from 'node:events';
 
 const { default: db } = await import('../server/db.js');
 const { dispatchPluginEvent, upsertPluginRegistry, approvePluginRegistry } = await import('../server/services/plugins.js');
@@ -73,10 +74,31 @@ test('a host rebinding to a private address after the first answer is never reac
   // DNS server with a 0 s TTL would answer. The old code checked with the first
   // answer and connected with the second.
   const queries = mockDns(t, [PUBLIC, LOOPBACK]);
+  // 192.0.2.1 is never routed, so a real connect would hang until the 5 s
+  // deadline. Run the guarded lookup the request was given, record where it
+  // would connect, and refuse at once. The old code used fetch, not
+  // http.request, so it still reaches the internal service and fails here.
+  const originalRequest = http.request;
+  let connectedTo;
+  t.mock.method(http, 'request', (url, options, onResponse) => {
+    if (url.hostname !== 'rebind.test') return originalRequest(url, options, onResponse);
+    const req = new EventEmitter();
+    req.write = () => true;
+    req.destroy = () => {};
+    req.end = () => options.lookup(url.hostname, { all: true }, (error, list) => {
+      connectedTo = list?.[0]?.address;
+      req.emit('error', error || Object.assign(new Error(`connect ECONNREFUSED ${connectedTo}`), { code: 'ECONNREFUSED' }));
+      req.emit('close');
+    });
+    return req;
+  });
   registerHook('rebind-hook');
   const summary = await dispatchPluginEvent('auth.login', {}, { targetPluginId: 'rebind-hook' });
   assert.equal(internalHits, 0, 'the internal service must not receive the webhook');
   assert.equal(queries(), 1, 'the checked answer is the one connected to');
+  assert.equal(connectedTo, PUBLIC.address);
   assert.equal(summary.delivered, 0);
   assert.equal(summary.failed, 1);
+  // The resolved address stays out of the error the admin API returns.
+  assert.equal(summary.errors[0].message, 'Backend webhook delivery failed (ECONNREFUSED)');
 });
