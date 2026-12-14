@@ -6,6 +6,10 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 
 ## [Unreleased]
 
+### Fixed
+
+- Admin → Icons: moving to the previous or next page now scrolls back to the top, so the new page's icons are in view.
+
 ## [1.7.0] — 2026-11-26
 
 Frontdoor now runs on Node.js 26 LTS: the Docker image moves to `node:26.13.1-bookworm-slim`, which also brings the Node.js security releases of 10 November 2026 (several High-severity fixes in `http`, `tls` and `http2`). Running from source keeps supporting Node.js 24. The group sync progress card now uses the Frontdoor colors.
