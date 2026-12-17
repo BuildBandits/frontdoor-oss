@@ -6,6 +6,10 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 
 ## [Unreleased]
 
+### Security
+
+- **semver 7.8.6**: `jsonwebtoken` now resolves `semver` 7.8.6, which fixes a ReDoS in range parsing (GHSA-rfgr-cjwv-66j6). Frontdoor was not exposed: `jsonwebtoken` only checks fixed ranges against the running Node.js version, never input from requests.
+
 ## [1.7.1] — 2026-12-17
 
 A security and maintenance release. The Docker image moves to `node:26.15.0-bookworm-slim`, which brings the Node.js security releases of 7 December 2026 (several High-severity fixes), and plugin webhooks are now protected against DNS rebinding. The Home search also finds apps by the text of their extended description, and icon cards in Admin → Icons keep a steady height when an icon is shared by many apps.
