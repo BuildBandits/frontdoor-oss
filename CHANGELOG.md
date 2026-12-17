@@ -6,6 +6,12 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 
 ## [Unreleased]
 
+## [1.7.1] — 2026-12-17
+
+A security and maintenance release. The Docker image moves to `node:26.15.0-bookworm-slim`, which brings the Node.js security releases of 7 December 2026 (several High-severity fixes), and plugin webhooks are now protected against DNS rebinding. The Home search also finds apps by the text of their extended description, and icon cards in Admin → Icons keep a steady height when an icon is shared by many apps.
+
+**Upgrading:** pull the new image, no configuration or database change. Running from source needs Node.js 24.24.0 or later on the 24 line, or 26.15.0 or later (`engines`).
+
 ### Added
 
 - **Search in the extended description**: the Home search also matches the visible text of an app's extended description (HTML). Tag and attribute names in the markup do not match (#209).
@@ -17,6 +23,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 
 ### Security
 
+- **Node.js security releases**: the Docker image moves to `node:26.15.0-bookworm-slim` and the `engines` minimums to 24.24.0 and 26.15.0, which carry the Node.js security releases of 7 December 2026 (several High-severity fixes, including a use-after-free, TLS client certificate validation and a denial of service).
+- **helmet 9**: security headers now come from helmet 9.0.0; Frontdoor's Content-Security-Policy and defaults are unchanged (#208).
 - **Plugin webhooks and DNS rebinding**: a backend webhook destination was checked by resolving its host once and then reached by `fetch`, which resolved it again. A host answering a public address to the check and a private one to the connection (DNS rebinding) could make Frontdoor deliver the event, with the plugin's `X-Frontdoor-Plugin-Secret` header, to a service on its internal network. The address is now checked inside the connection's own DNS lookup, IP literals are checked up front, redirects are still not followed and the 5-second limit covers the whole delivery. Failed deliveries report only the error code, not the address the host resolved to. Exposure was limited: the plugin platform is locked off in current releases, and webhook URLs are set by administrators and approved by the owner.
 
 ## [1.7.0] — 2026-11-26
