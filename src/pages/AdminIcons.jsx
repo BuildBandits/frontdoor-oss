@@ -505,7 +505,7 @@ export default function AdminIcons() {
                             className="inline-flex max-w-full items-center gap-1.5 rounded-full border border-accent/30 bg-white dark:bg-gray-900 px-3 py-1.5 font-semibold text-dark dark:text-gray-100 transition-colors hover:bg-accent/10"
                             aria-label={linkedApp.target_url || linkedApp.slug || linkedApp.name}
                           >
-                            <span className="truncate max-w-[180px]">{linkedApp.name}</span>
+                            <span className="max-w-[180px] shrink-0 truncate">{linkedApp.name}</span>
                             {linkedApp.slug && <span className="min-w-0 truncate text-accent-dark">#{linkedApp.slug}</span>}
                             {linkedApp.slug && <span className="sr-only">{ui.admin.icons.openAppEditor}</span>}
                           </button>
