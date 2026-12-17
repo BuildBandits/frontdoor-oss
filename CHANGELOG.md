@@ -9,6 +9,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 ### Fixed
 
 - Admin → Icons: moving to the previous or next page now scrolls back to the top, so the new page's icons are in view.
+- Admin → Icons: an icon shared by many apps no longer stretches its card and row. The linked-app list scrolls inside its box, and long slugs are cut short, with the full slug in the tooltip (#201).
 
 ### Security
 

@@ -495,17 +495,18 @@ export default function AdminIcons() {
                 {asset.kind === 'app-icon' && Array.isArray(asset.linkedApps) && asset.linkedApps.length > 0 && (
                   <div className="rounded-2xl border border-accent/20 bg-accent/10 px-3 py-3 text-xs text-dark dark:text-gray-100">
                     <p className="font-semibold uppercase tracking-wider text-accent-dark">{ui.admin.icons.linkedApp}</p>
-                    <div className="mt-2 flex flex-wrap gap-2">
+                    {/* Capped height keeps cards with many linked apps level with their row; chips stay focusable. */}
+                    <div className="mt-2 flex max-h-28 flex-wrap gap-2 overflow-y-auto pr-1">
                       {asset.linkedApps.map((linkedApp) => (
-                        <Tooltip key={linkedApp.slug || linkedApp.id} content={linkedApp.target_url || linkedApp.slug || linkedApp.name}>
+                        <Tooltip key={linkedApp.slug || linkedApp.id} content={[linkedApp.slug && `#${linkedApp.slug}`, linkedApp.target_url].filter(Boolean).join(' · ') || linkedApp.name}>
                           <button
                             type="button"
                             onClick={() => linkedApp.slug && navigate(`/admin?edit=${encodeURIComponent(linkedApp.slug)}`)}
-                            className="inline-flex items-center gap-1.5 rounded-full border border-accent/30 bg-white dark:bg-gray-900 px-3 py-1.5 font-semibold text-dark dark:text-gray-100 transition-colors hover:bg-accent/10"
+                            className="inline-flex max-w-full items-center gap-1.5 rounded-full border border-accent/30 bg-white dark:bg-gray-900 px-3 py-1.5 font-semibold text-dark dark:text-gray-100 transition-colors hover:bg-accent/10"
                             aria-label={linkedApp.target_url || linkedApp.slug || linkedApp.name}
                           >
                             <span className="truncate max-w-[180px]">{linkedApp.name}</span>
-                            {linkedApp.slug && <span className="text-accent-dark">#{linkedApp.slug}</span>}
+                            {linkedApp.slug && <span className="min-w-0 truncate text-accent-dark">#{linkedApp.slug}</span>}
                             {linkedApp.slug && <span className="sr-only">{ui.admin.icons.openAppEditor}</span>}
                           </button>
                         </Tooltip>
