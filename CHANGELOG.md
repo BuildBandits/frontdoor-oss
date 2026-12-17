@@ -6,6 +6,10 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 
 ## [Unreleased]
 
+### Added
+
+- **Search in the extended description**: the Home search also matches the visible text of an app's extended description (HTML). Tag and attribute names in the markup do not match (#209).
+
 ### Fixed
 
 - Admin → Icons: moving to the previous or next page now scrolls back to the top, so the new page's icons are in view.
