@@ -34,6 +34,7 @@ import {
   requestHomeTourAccountMenuOpen,
 } from '../utils/homeTour';
 import { getBrowserHomepageDocs } from '../utils/browserHomeDocs';
+import { appMatchesSearch, htmlToText } from '../utils/appSearch';
 import DocsHelpLink from '../components/DocsHelpLink';
 
 const LS_FAVORITES = 'frontdoor_favorites';
@@ -525,24 +526,22 @@ export default function Home() {
     );
   };
 
+  const longTextById = useMemo(
+    () => new Map(sortedApps.map((app) => [app.id, htmlToText(app.long_description)])),
+    [sortedApps],
+  );
+
   const filtered = useMemo(() => {
     return sortedApps.filter((app) => {
       if (showFavorites && !favoritesSet.has(app.id)) return false;
-      if (search.trim()) {
-        const q = search.toLowerCase();
-        const matchesText =
-          app.name.toLowerCase().includes(q) ||
-          app.description?.toLowerCase().includes(q) ||
-          (Array.isArray(app.tags) && app.tags.some((t) => normalizeTag(t).includes(q)));
-        if (!matchesText) return false;
-      }
+      if (!appMatchesSearch(app, search, longTextById.get(app.id))) return false;
       if (selectedTags.length > 0) {
         const appTags = new Set((Array.isArray(app.tags) ? app.tags : []).map(normalizeTag));
         if (!selectedTags.some((t) => appTags.has(normalizeTag(t)))) return false;
       }
       return true;
     });
-  }, [sortedApps, search, selectedTags, showFavorites, favoritesSet]);
+  }, [sortedApps, search, selectedTags, showFavorites, favoritesSet, longTextById]);
 
   const groupedByTag = useMemo(() => {
     if (!groupByTag) return null;
