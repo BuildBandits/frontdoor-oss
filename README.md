@@ -20,7 +20,7 @@ docker compose -f docker-compose.demo.yml up --build
 
 Open http://localhost:3001 and use the **Dev Login** panel to sign in as `owner`, `admin`, `admin_readonly` or `user`. Dev Login lets anyone pick any role, so never expose the demo to a network. Remove it with `docker compose -f docker-compose.demo.yml down -v`.
 
-### From source with Node.js 26.15.0 or later (or 24.24.0 or later)
+### From source with Node.js 26.15.1 or later (or 24.24.0 or later)
 
 ```bash
 npm install

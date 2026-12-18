@@ -8,6 +8,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 
 ### Security
 
+- **Node.js 26.15.1 (CVE-2026-143945, Critical)**: the Docker image moves to `node:26.15.1-bookworm-slim` and the `engines` minimum on the 26 line to 26.15.1. Node.js 26 up to 26.15.0 corrupts memory in `JSON.parse()` on malformed, deeply nested JSON; the [Node.js advisory](https://nodejs.org/en/blog/vulnerability/december-2026-json-parse-vulnerability) reports a working remote code execution exploit. Frontdoor parses JSON request bodies before authentication (`express.json()` on every route), so the Docker images of **1.7.0 (Node.js 26.13.1) and 1.7.1 (26.15.0) are affected**; 1.6.1 and earlier ran Node.js 24, which is not affected. Running from source on Node.js 24 is not affected either.
 - **semver 7.8.6**: `jsonwebtoken` now resolves `semver` 7.8.6, which fixes a ReDoS in range parsing (GHSA-rfgr-cjwv-66j6). Frontdoor was not exposed: `jsonwebtoken` only checks fixed ranges against the running Node.js version, never input from requests.
 
 ## [1.7.1] — 2026-12-17

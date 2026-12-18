@@ -1,8 +1,8 @@
 # Stage 1: Build frontend and production node_modules
 # Pinned to an exact patch release (Node.js 26 LTS). Check for a newer
-# security release before every build: 26.15.0 carries the 7 December 2026
-# security fixes (several High: use-after-free, TLS client certificates, DoS).
-ARG NODE_IMAGE=node:26.15.0-bookworm-slim
+# security release before every build: 26.15.1 fixes CVE-2026-143945 (memory
+# corruption in JSON.parse(), Critical) on top of the 7 December 2026 fixes.
+ARG NODE_IMAGE=node:26.15.1-bookworm-slim
 # Optional short commit hash recorded in backups,
 # e.g. --build-arg COMMIT_SHA=$(git rev-parse --short HEAD).
 ARG COMMIT_SHA=
