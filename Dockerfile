@@ -6,6 +6,9 @@ ARG NODE_IMAGE=node:26.15.1-bookworm-slim
 # Optional short commit hash recorded in backups,
 # e.g. --build-arg COMMIT_SHA=$(git rev-parse --short HEAD).
 ARG COMMIT_SHA=
+# "release" on images built from a GitHub release (docker-publish.yml): turns on
+# the new-release notice for owners and admins. Empty on :dev and local builds.
+ARG BUILD_CHANNEL=
 FROM ${NODE_IMAGE} AS builder
 
 RUN apt-get update && apt-get install -y --no-install-recommends \
@@ -31,6 +34,7 @@ RUN npm run build \
 # Stage 2: Production
 FROM ${NODE_IMAGE}
 ARG COMMIT_SHA
+ARG BUILD_CHANNEL
 
 RUN apt-get update && apt-get install -y --no-install-recommends \
     gosu \
@@ -60,7 +64,8 @@ ENV NODE_ENV=production \
     APP_ICON_CACHE_DIR=/data/app-icon-cache \
     BRANDING_ASSET_DIR=/data/branding \
     PLUGIN_ASSET_DIR=/data/plugins \
-    COMMIT_SHA=${COMMIT_SHA}
+    COMMIT_SHA=${COMMIT_SHA} \
+    BUILD_CHANNEL=${BUILD_CHANNEL}
 EXPOSE 3001
 
 LABEL org.opencontainers.image.title="Frontdoor" \

@@ -115,6 +115,7 @@ The `/admin/customization` page covers:
 - One open notification per event and subject (a repeat refreshes it); each links to the page where it is handled. Owners and admins can resolve them; some resolve on their own (user reactivated, sync working again).
 - Events: user deactivated because it is no longer in Microsoft Entra, first sign-in of an account created in advance, Microsoft Entra sync errors (at sign-in or during force sync), imported Entra group deleted in Entra.
 - Read state is per admin; resolved notifications are purged after `NOTIFICATION_RETENTION_DAYS` (default 30). The audit log stays the history.
+- **New-release notice** for owners and admins: when a newer Frontdoor release is out, a banner under the top bar (dismissable for 24 hours) and a "vX.Y.Z available" badge next to the version in the footer link to its release notes. The server checks the public GitHub repository once a day without a token; only images built from a release run it, and `RELEASE_CHECK=off` disables it.
 
 ## Audit Trail 🛡️
 
