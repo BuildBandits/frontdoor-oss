@@ -1,0 +1,10 @@
+# Triaged image findings that Trivy should not fail on (ci.yml, image-watch.yml).
+# Every entry needs a statement saying why it does not affect Frontdoor, and an
+# expired_at date (at most 90 days ahead): once it passes, the finding fails CI
+# again and has to be triaged anew. Example:
+#
+# vulnerabilities:
+#   - id: CVE-0000-00000
+#     statement: The vulnerable function is only reachable from the CLI, which the image never runs.
+#     expired_at: 2027-03-31
+vulnerabilities: []
