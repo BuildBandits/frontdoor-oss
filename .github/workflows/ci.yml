@@ -82,6 +82,8 @@ jobs:
       - name: Check image metadata
         run: |
           docker run --rm --entrypoint sh frontdoor:ci -c 'test -f /app/package.json'
+          # npm is removed from the runtime image (see Dockerfile).
+          docker run --rm --entrypoint sh frontdoor:ci -c '! command -v npm'
           test "$(docker run --rm --entrypoint printenv frontdoor:ci COMMIT_SHA)" = "${{ steps.commit.outputs.sha }}"
 
       # Image scan: the Debian packages, the Node.js runtime and node_modules
