@@ -36,9 +36,14 @@ FROM ${NODE_IMAGE}
 ARG COMMIT_SHA
 ARG BUILD_CHANNEL
 
-RUN apt-get update && apt-get install -y --no-install-recommends \
-    gosu \
-    && rm -rf /var/lib/apt/lists/*
+# Debian security fixes published after the base image was built are applied
+# here. npm is removed: the app runs with plain `node` and never installs
+# anything at runtime, and npm's bundled dependencies (tar) only add CVEs.
+RUN apt-get update \
+    && apt-get upgrade -y --no-install-recommends \
+    && apt-get install -y --no-install-recommends gosu \
+    && rm -rf /var/lib/apt/lists/* \
+    && rm -rf /usr/local/lib/node_modules/npm /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack
 
 WORKDIR /app
 
