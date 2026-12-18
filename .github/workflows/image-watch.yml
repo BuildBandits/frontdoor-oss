@@ -3,8 +3,9 @@ name: Image watch
 # Nightly re-scan of the published images (:latest and the :X.Y of the latest
 # release) with the same rules as the CI image scan. A fixable High or Critical
 # finding opens, or updates, one issue labelled "security"; when none is left,
-# the issue is closed. It never rebuilds or publishes anything: cutting a patch
-# release stays a maintainer's decision.
+# the issue is closed. A scan that cannot run opens a second issue, so that a
+# broken scan is never mistaken for a clean night. It never rebuilds or
+# publishes anything: cutting a patch release stays a maintainer's decision.
 on:
   schedule:
     - cron: '23 4 * * *'
@@ -20,6 +21,7 @@ concurrency:
 
 env:
   ISSUE_TITLE: 'Image watch: fixable vulnerabilities in published images'
+  FAILURE_TITLE: 'Image watch: the nightly scan is failing'
 
 jobs:
   scan:
@@ -88,4 +90,26 @@ jobs:
             gh issue close "$number" --repo "$GITHUB_REPOSITORY" --comment "The nightly scan finds no fixable High or Critical vulnerability in the published images any more."
           else
             echo 'No fixable High or Critical vulnerability in the published images.' >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      # While the scan fails, the published images are not being checked: keep
+      # one issue open to say so, and close it at the first run that succeeds.
+      - name: Report a failing scan
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          JOB_STATUS: ${{ job.status }}
+        run: |
+          set -euo pipefail
+          number="$(gh issue list --repo "$GITHUB_REPOSITORY" --state open --label security \
+            --search "\"$FAILURE_TITLE\" in:title" --json number,title \
+            | jq -r --arg title "$FAILURE_TITLE" 'map(select(.title == $title)) | .[0].number // empty')"
+          run_url="${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}"
+          if [ "$JOB_STATUS" = success ]; then
+            if [ -n "$number" ]; then
+              gh issue close "$number" --repo "$GITHUB_REPOSITORY" --comment "The nightly scan runs again: $run_url"
+            fi
+          elif [ "$JOB_STATUS" = failure ] && [ -z "$number" ]; then
+            gh issue create --repo "$GITHUB_REPOSITORY" --title "$FAILURE_TITLE" --label security \
+              --body "The nightly image scan could not complete, so the published images are not being checked. This issue closes by itself at the first run that succeeds. First failed run: $run_url"
           fi

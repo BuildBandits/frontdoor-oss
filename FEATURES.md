@@ -180,6 +180,7 @@ SQLite (better-sqlite3) in WAL mode with foreign-key enforcement. Schema covers 
 ## Deployment
 
 - **Docker multi-stage** build (Node.js 26 LTS base pinned to a patch release, production image).
+- **Image security**: the image is scanned for known vulnerabilities in CI and the published images are re-scanned every night; each release carries a CycloneDX SBOM. The image has the Debian security updates of its build day and does not contain npm ([docs/image-security.md](docs/image-security.md)).
 - **Node.js 26 LTS** runtime (Node.js 24 still supported from source), **Express 5** server, **Vite 8** build for the **React 19** frontend styled with **Tailwind CSS 4**.
 - Configuration through `.env`:
   - Node-mode example: `.env.example.node`
