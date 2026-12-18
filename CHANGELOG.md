@@ -16,7 +16,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 
 ### Security
 
-- **Image scanning**: CI now scans the built Docker image with Trivy (Debian packages, the Node.js runtime and `node_modules`) and fails on High or Critical findings that have a fix available; every High and Critical finding is listed in the job summary. Triaged findings go in `.trivyignore.yaml`, each with a statement and an expiry date. A nightly `image-watch` workflow re-scans the published `:latest` and `:X.Y` images and opens, updates or closes one `security` issue, and a second one while the scan itself cannot run; it never rebuilds or publishes anything. Each GitHub release now carries a CycloneDX SBOM of its image (#215).
+- **Image scanning**: CI now scans the built Docker image with Trivy (Debian packages, the Node.js runtime and `node_modules`) and fails on High or Critical findings that have a fix available; every High and Critical finding is listed in the job summary. Triaged findings go in `.trivyignore.yaml`, each with a statement and an expiry date. A nightly `image-watch` workflow re-scans the published `:latest` and `:X.Y` images and opens, updates or closes one `security` issue, and a second one while the scan itself cannot run; it never rebuilds or publishes anything. Each GitHub release now carries a CycloneDX SBOM of its image. What to do when a check complains is in `docs/image-security.md` (#215).
 - **Smaller image surface**: every image build now applies the Debian security updates published after the Node.js base image (the CI and publish workflows rebuild that layer on every run instead of taking it from the build cache), and drops npm, which Frontdoor never runs (its bundled `tar` carried 22 High findings).
 
 ## [1.7.2] — 2026-12-18
