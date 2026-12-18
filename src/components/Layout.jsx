@@ -9,6 +9,8 @@ import BrandMark from './BrandMark';
 import AppFooter from './AppFooter';
 import UserAvatar from './UserAvatar';
 import NotificationBell from './NotificationBell';
+import { UpdateBanner } from './UpdateNotice';
+import useUpdateNotice from '../hooks/useUpdateNotice';
 import Tooltip from './Tooltip';
 import DocsHelpLink from './DocsHelpLink';
 import { formatMessage, getSupportedLanguageOptions, getUiStrings, normalizeLanguage, resolveAppLanguage } from '../i18n';
@@ -62,6 +64,7 @@ export default function Layout({ children }) {
   const isAdminEditor = ['owner', 'admin'].includes(role);
   const showHomeNav = role !== 'user';
   const showLogoutAction = !hideLoginPage;
+  const update = useUpdateNotice(isAdminEditor);
 
   // Wait for the server to clear the session cookie before leaving the page,
   // otherwise the navigation can cancel the request and the session survives.
@@ -973,11 +976,13 @@ export default function Layout({ children }) {
         )}
       </nav>
 
+      <UpdateBanner ui={ui} update={update} />
+
       <main className="flex-1 max-w-7xl mx-auto w-full px-4 sm:px-6 lg:px-8 py-8">
         {children}
       </main>
 
-      <AppFooter language={effectiveLanguage} />
+      <AppFooter language={effectiveLanguage} update={update} />
 
       {showBackToTop && (
         <Tooltip content={ui.common.backToTop} placement="left">

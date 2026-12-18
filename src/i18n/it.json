@@ -177,6 +177,12 @@
     "appUnavailable": "Le app non si possono aprire mentre agisci come un altro utente"
   },
   "layout": {
+    "updateBanner": "È disponibile Frontdoor {version} (questo server usa la {current}).",
+    "updateBannerLink": "Scopri le novità",
+    "updateBannerDismiss": "Nascondi",
+    "updateBannerDismissHint": "Nascondi per 24 ore",
+    "updateAvailable": "v{version} disponibile",
+    "updateAvailableTooltip": "È uscito Frontdoor {version} (questo server usa la {current}). Apri le note di rilascio.",
     "personalHomeView": "Vista Home personale",
     "personalHomeViewShort": "Vista Home",
     "openHomepageGuide": "Imposta come Home page",

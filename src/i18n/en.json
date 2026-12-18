@@ -177,6 +177,12 @@
     "appUnavailable": "Apps cannot be opened while you are acting as another user"
   },
   "layout": {
+    "updateBanner": "Frontdoor {version} is available (this server runs {current}).",
+    "updateBannerLink": "See what's new",
+    "updateBannerDismiss": "Dismiss",
+    "updateBannerDismissHint": "Hide for 24 hours",
+    "updateAvailable": "v{version} available",
+    "updateAvailableTooltip": "Frontdoor {version} is out (this server runs {current}). Open the release notes.",
     "personalHomeView": "Personal Home view",
     "personalHomeViewShort": "Home view",
     "openHomepageGuide": "Set as Home page",
