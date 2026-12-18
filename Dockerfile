@@ -39,8 +39,9 @@ ARG BUILD_CHANNEL
 
 # Debian security fixes published after the base image was built are applied
 # here. This only works on a build that does not reuse this layer from a cache:
-# a cached layer keeps the packages of the day it was first built. npm is removed: the app runs with plain `node` and never installs
-# anything at runtime, and npm's bundled dependencies (tar) only add CVEs.
+# a cached layer keeps the packages of the day it was first built. npm is
+# removed: the app runs with plain `node` and never installs anything at
+# runtime, and npm's bundled dependencies (tar) only add CVEs.
 RUN apt-get update \
     && apt-get upgrade -y --no-install-recommends \
     && apt-get install -y --no-install-recommends gosu \
