@@ -6,6 +6,12 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 
 ## [Unreleased]
 
+## [1.7.2] — 2026-12-18
+
+A security release. The Docker image moves to `node:26.15.1-bookworm-slim`, which fixes CVE-2026-143945 (Critical): memory corruption in `JSON.parse()` that a client can reach without signing in. **Everyone running the 1.7.0 or 1.7.1 image should upgrade.**
+
+**Upgrading:** pull the new image, no configuration or database change. Running from source needs Node.js 24.24.0 or later on the 24 line, or 26.15.1 or later (`engines`).
+
 ### Security
 
 - **Node.js 26.15.1 (CVE-2026-143945, Critical)**: the Docker image moves to `node:26.15.1-bookworm-slim` and the `engines` minimum on the 26 line to 26.15.1. Node.js 26 up to 26.15.0 corrupts memory in `JSON.parse()` on malformed, deeply nested JSON; the [Node.js advisory](https://nodejs.org/en/blog/vulnerability/december-2026-json-parse-vulnerability) reports a working remote code execution exploit. Frontdoor parses JSON request bodies before authentication (`express.json()` on every route), so the Docker images of **1.7.0 (Node.js 26.13.1) and 1.7.1 (26.15.0) are affected**; 1.6.1 and earlier ran Node.js 24, which is not affected. Running from source on Node.js 24 is not affected either.
