@@ -1,9 +1,10 @@
 name: Image watch
 
 # Nightly re-scan of the published images (:latest and the :X.Y of the latest
-# release) with the same rules as the CI image scan. A fixable High or Critical
-# finding opens, or updates, one issue labelled "security"; when none is left,
-# the issue is closed. A scan that cannot run opens a second issue, so that a
+# release) with the same rules as the CI image scan, and checks that their
+# Node.js is the newest release of its line. A fixable High or Critical finding,
+# or an outdated Node.js, opens, or updates, one issue labelled "security"; when
+# none is left, the issue is closed. A scan that cannot run opens a second issue, so that a
 # broken scan is never mistaken for a clean night. It never rebuilds or
 # publishes anything: cutting a patch release stays a maintainer's decision.
 on:
@@ -46,16 +47,28 @@ jobs:
           image="ghcr.io/${GITHUB_REPOSITORY,,}"
           tag="$(gh release view --repo "$GITHUB_REPOSITORY" --json tagName --jq .tagName)"
           version="${tag#v}"
+          node_index="$(curl -fsSL https://nodejs.org/dist/index.json)"
           : > findings.tsv
           for ref in latest "${version%.*}"; do
             trivy image --quiet --scanners vuln --severity HIGH,CRITICAL --ignore-unfixed \
               --ignorefile .trivyignore.yaml --format json --output scan.json "$image:$ref"
             jq -r --arg ref "$ref" '.Results[]? | .Vulnerabilities[]? |
               [.VulnerabilityID, .Severity, .PkgName, .InstalledVersion, .FixedVersion, $ref] | @tsv' scan.json >> findings.tsv
+            # Trivy cannot see Node.js (installed from the nodejs.org tarball, not as a
+            # Debian package). Compare with the newest release of the same line: the
+            # index's "security" flag is not reliable (v26.15.1 fixed a CVE unflagged).
+            running="$(docker run --rm --entrypoint node "$image:$ref" -v)"
+            newest="$(jq -r --arg major "${running%%.*}." \
+              '[.[] | select(.version | startswith($major))][0].version // empty' <<< "$node_index")"
+            if [ -n "$newest" ] && [ "$running" != "$newest" ] \
+              && [ "$(printf '%s\n' "$running" "$newest" | sort -V | head -n1)" = "$running" ]; then
+              printf '%s\t%s\t%s\t%s\t%s\t%s\n' '[Newer Node.js release](https://nodejs.org/en/blog/vulnerability)' \
+                '—' node "$running" "$newest" "$ref" >> findings.tsv
+            fi
           done
           # One row per finding, with every tag it affects.
           {
-            echo "The nightly scan found High or Critical vulnerabilities that have a fix available in the published images (latest release: \`$tag\`)."
+            echo "The nightly scan found High or Critical vulnerabilities that have a fix available, or a Node.js older than the newest release of its line, in the published images (latest release: \`$tag\`)."
             echo
             echo '| Vulnerability | Severity | Package | Installed | Fixed in | Tags |'
             echo '| --- | --- | --- | --- | --- | --- |'
@@ -87,7 +100,7 @@ jobs:
               gh issue comment "$number" --repo "$GITHUB_REPOSITORY" --body "The findings changed: $count now. The table above is up to date."
             fi
           elif [ -n "$number" ]; then
-            gh issue close "$number" --repo "$GITHUB_REPOSITORY" --comment "The nightly scan finds no fixable High or Critical vulnerability in the published images any more."
+            gh issue close "$number" --repo "$GITHUB_REPOSITORY" --comment "The nightly scan finds no fixable High or Critical vulnerability and no outdated Node.js in the published images any more."
           else
             echo 'No fixable High or Critical vulnerability in the published images.' >> "$GITHUB_STEP_SUMMARY"
           fi

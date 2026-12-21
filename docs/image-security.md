@@ -1,8 +1,8 @@
 # Image security: scan, watch and SBOM
 
 Frontdoor ships as a Docker image. Three automated checks look at what is
-inside that image: the Debian packages, the Node.js runtime and the production
-`node_modules`. This page says what each check does and what to do when one of
+inside that image: the Debian packages and the production `node_modules`, and
+Image watch also checks the Node.js runtime. This page says what each check does and what to do when one of
 them complains.
 
 | Check | Where | When | What it does on a finding |
@@ -38,10 +38,6 @@ yesterday in a package your pull request never touched. You did nothing wrong.
      applies the Debian security updates, so a new run normally picks the fix
      up: re-run the job. If it still fails, the fix is not in the Debian
      archive yet.
-   - **The Node.js binary.** Bump `NODE_IMAGE` in the `Dockerfile` to the patch
-     release that has the fix. Follow the release rule in `.claude/CLAUDE.md`:
-     exact `node:X.Y.Z-bookworm-slim` tag, `engines` in `package.json`, and a
-     `Security` entry in the CHANGELOG.
    - **An npm dependency** (the path is under `node_modules`). Update the
      dependency, in its own pull request.
 3. If the finding has nothing to do with your change, say so in the pull
@@ -93,6 +89,20 @@ image people are running has a High or Critical vulnerability with a fix
 available. The issue lists each vulnerability, the package, the installed and
 fixed versions and the affected tags. The job updates the table when the
 findings change and closes the issue when none is left.
+
+The issue also gets a **"Newer Node.js release"** row when the image runs a
+Node.js older than the newest release of the same major line on
+[nodejs.org](https://nodejs.org/dist/index.json). Trivy cannot see Node.js: the
+official image installs it from the nodejs.org tarball, not as a Debian
+package, so the image scan in CI never reports it. The row compares with the
+newest release, not the newest one flagged `security`, because the flag is not
+reliable (26.15.1 fixed CVE-2026-143945 and is not flagged). So the row also
+appears after a patch release without security fixes: check the
+[Node.js vulnerability blog](https://nodejs.org/en/blog/vulnerability) before
+deciding. To fix it, bump `NODE_IMAGE` in the `Dockerfile` following the
+release rule in `.claude/CLAUDE.md` (exact `node:X.Y.Z-bookworm-slim` tag,
+`engines` in `package.json`, a `Security` entry in the CHANGELOG). The
+allowlist does not apply to this row.
 
 For a maintainer:
 
