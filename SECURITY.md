@@ -59,6 +59,10 @@ Out of scope:
 - Vulnerabilities in third-party dependencies that are already publicly tracked and pending an upstream fix — we still want to know, but they will be handled as regular dependency updates.
 - Findings limited to the development environment (e.g. dev-only npm dependencies flagged by `npm audit` with no production exposure).
 
+## Automated image checks
+
+CI scans the Docker image on every pull request, a nightly job re-scans the published images, and every release carries an SBOM. The nightly job opens a public issue labelled `security` when a published image has a fixable High or Critical vulnerability. That issue lists public CVEs in third-party packages; it is not a channel for reporting vulnerabilities in Frontdoor, which always go through the private report above. See [docs/image-security.md](docs/image-security.md).
+
 ## Security audit log
 
 Substantial security work on Frontdoor — formal audits, large hardening passes, post-incident reviews — is recorded in the [`security/`](security/) folder as a dated markdown file (`security-audit-YYYYMMDD.md` or `security-incident-YYYYMMDD-<slug>.md`). Each file should capture, at minimum:

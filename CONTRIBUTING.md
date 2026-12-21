@@ -80,6 +80,8 @@ npm run build
 
 `npm run lint` must report no errors; warnings are allowed but avoid adding new ones.
 
+CI also builds the Docker image and scans it for known vulnerabilities. That scan can fail for a vulnerability published after your branch was created, in a package you did not touch: [docs/image-security.md](docs/image-security.md) explains what to do.
+
 If you add a new endpoint or RBAC path, add coverage. Integration tests that touch SQLite are preferred over mocks for anything that crosses the persistence layer.
 
 ## Reporting bugs and requesting features
