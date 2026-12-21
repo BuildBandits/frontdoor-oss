@@ -68,5 +68,62 @@ jobs:
             BUILD_CHANNEL=${{ github.event_name == 'release' && 'release' || '' }}
           provenance: false
           sbom: false
+          # The runtime stage is always rebuilt, so every published image has
+          # the Debian security updates of the day it was built.
+          no-cache-filters: runtime
           cache-from: type=gha
           cache-to: type=gha,mode=max
+
+  # CycloneDX SBOM of the released image, attached to the GitHub release.
+  # Two jobs, so that Trivy and the action that installs it never run with a
+  # token that can write to the repository: `sbom` writes the file with a
+  # read-only token, and `sbom-attach`, which runs nothing but `gh`, uploads it.
+  sbom:
+    needs: publish
+    if: github.event_name == 'release'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+
+    steps:
+      - name: Install Trivy
+        uses: aquasecurity/setup-trivy@81e514348e19b6112ce2a7e3ecbafe19c1e1f567 # v0.3.1
+        with:
+          version: v0.77.0
+          cache: true
+
+      # The image is public, so the scan needs no registry login.
+      - name: Write the SBOM
+        env:
+          TAG: ${{ github.event.release.tag_name }}
+        run: |
+          image="${REGISTRY}/${IMAGE_NAME,,}:${TAG#v}"
+          trivy image --quiet --format cyclonedx --output "frontdoor-${TAG}.cdx.json" "$image"
+
+      - name: Upload the SBOM for the next job
+        uses: actions/upload-artifact@v7
+        with:
+          name: sbom
+          path: frontdoor-*.cdx.json
+          if-no-files-found: error
+          retention-days: 1
+
+  sbom-attach:
+    needs: sbom
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+
+    steps:
+      - name: Download the SBOM
+        uses: actions/download-artifact@v8
+        with:
+          name: sbom
+
+      - name: Attach the SBOM to the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.event.release.tag_name }}
+        run: gh release upload "$TAG" "frontdoor-${TAG}.cdx.json" --clobber --repo "$GITHUB_REPOSITORY"

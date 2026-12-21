@@ -1,0 +1,115 @@
+name: Image watch
+
+# Nightly re-scan of the published images (:latest and the :X.Y of the latest
+# release) with the same rules as the CI image scan. A fixable High or Critical
+# finding opens, or updates, one issue labelled "security"; when none is left,
+# the issue is closed. A scan that cannot run opens a second issue, so that a
+# broken scan is never mistaken for a clean night. It never rebuilds or
+# publishes anything: cutting a patch release stays a maintainer's decision.
+on:
+  schedule:
+    - cron: '23 4 * * *'
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency:
+  group: image-watch
+  cancel-in-progress: false
+
+env:
+  ISSUE_TITLE: 'Image watch: fixable vulnerabilities in published images'
+  FAILURE_TITLE: 'Image watch: the nightly scan is failing'
+
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Install Trivy
+        uses: aquasecurity/setup-trivy@81e514348e19b6112ce2a7e3ecbafe19c1e1f567 # v0.3.1
+        with:
+          version: v0.77.0
+          cache: true
+
+      - name: Scan published images
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          image="ghcr.io/${GITHUB_REPOSITORY,,}"
+          tag="$(gh release view --repo "$GITHUB_REPOSITORY" --json tagName --jq .tagName)"
+          version="${tag#v}"
+          : > findings.tsv
+          for ref in latest "${version%.*}"; do
+            trivy image --quiet --scanners vuln --severity HIGH,CRITICAL --ignore-unfixed \
+              --ignorefile .trivyignore.yaml --format json --output scan.json "$image:$ref"
+            jq -r --arg ref "$ref" '.Results[]? | .Vulnerabilities[]? |
+              [.VulnerabilityID, .Severity, .PkgName, .InstalledVersion, .FixedVersion, $ref] | @tsv' scan.json >> findings.tsv
+          done
+          # One row per finding, with every tag it affects.
+          {
+            echo "The nightly scan found High or Critical vulnerabilities that have a fix available in the published images (latest release: \`$tag\`)."
+            echo
+            echo '| Vulnerability | Severity | Package | Installed | Fixed in | Tags |'
+            echo '| --- | --- | --- | --- | --- | --- |'
+            sort -u findings.tsv | awk -F'\t' '
+              { key = $1 FS $2 FS $3 FS $4 FS $5; tags[key] = (key in tags) ? tags[key] ", :" $6 : ":" $6 }
+              END { for (k in tags) { split(k, f, FS); printf "| %s | %s | %s | %s | %s | %s |\n", f[1], f[2], f[3], f[4], f[5], tags[k] } }' | sort
+            echo
+            echo "Fix: bump the base image or the dependency and cut a patch release, or triage the finding in \`.trivyignore.yaml\` with a statement and an expiry date."
+            echo "Run: ${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}"
+          } > issue.md
+          echo "count=$(sort -u findings.tsv | cut -f1,3 | sort -u | wc -l)" >> "$GITHUB_ENV"
+
+      - name: Open, update or close the issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          number="$(gh issue list --repo "$GITHUB_REPOSITORY" --state open --label security \
+            --search "\"$ISSUE_TITLE\" in:title" --json number,title \
+            | jq -r --arg title "$ISSUE_TITLE" 'map(select(.title == $title)) | .[0].number // empty')"
+          if [ "$count" -gt 0 ]; then
+            cat issue.md >> "$GITHUB_STEP_SUMMARY"
+            if [ -z "$number" ]; then
+              gh issue create --repo "$GITHUB_REPOSITORY" --title "$ISSUE_TITLE" --label security --body-file issue.md
+            # Only a change in the findings is worth an update and a comment, not a new run link.
+            elif ! diff -qB <(gh issue view "$number" --repo "$GITHUB_REPOSITORY" --json body --jq .body | tr -d '\r' | sed '/^Run: /d') \
+                            <(sed '/^Run: /d' issue.md) > /dev/null; then
+              gh issue edit "$number" --repo "$GITHUB_REPOSITORY" --body-file issue.md
+              gh issue comment "$number" --repo "$GITHUB_REPOSITORY" --body "The findings changed: $count now. The table above is up to date."
+            fi
+          elif [ -n "$number" ]; then
+            gh issue close "$number" --repo "$GITHUB_REPOSITORY" --comment "The nightly scan finds no fixable High or Critical vulnerability in the published images any more."
+          else
+            echo 'No fixable High or Critical vulnerability in the published images.' >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      # While the scan fails, the published images are not being checked: keep
+      # one issue open to say so, and close it at the first run that succeeds.
+      - name: Report a failing scan
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          JOB_STATUS: ${{ job.status }}
+        run: |
+          set -euo pipefail
+          number="$(gh issue list --repo "$GITHUB_REPOSITORY" --state open --label security \
+            --search "\"$FAILURE_TITLE\" in:title" --json number,title \
+            | jq -r --arg title "$FAILURE_TITLE" 'map(select(.title == $title)) | .[0].number // empty')"
+          run_url="${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}"
+          if [ "$JOB_STATUS" = success ]; then
+            if [ -n "$number" ]; then
+              gh issue close "$number" --repo "$GITHUB_REPOSITORY" --comment "The nightly scan runs again: $run_url"
+            fi
+          elif [ "$JOB_STATUS" = failure ] && [ -z "$number" ]; then
+            gh issue create --repo "$GITHUB_REPOSITORY" --title "$FAILURE_TITLE" --label security \
+              --body "The nightly image scan could not complete, so the published images are not being checked. This issue closes by itself at the first run that succeeds. First failed run: $run_url"
+          fi

@@ -55,6 +55,7 @@ jobs:
 
   docker:
     runs-on: ubuntu-latest
+    timeout-minutes: 20
 
     steps:
       - name: Checkout
@@ -76,13 +77,49 @@ jobs:
           tags: frontdoor:ci
           build-args: |
             COMMIT_SHA=${{ steps.commit.outputs.sha }}
+          # The runtime stage is always rebuilt, so `apt-get upgrade` runs on
+          # every build and the scan below sees what a release would ship.
+          no-cache-filters: runtime
           cache-from: type=gha
           cache-to: type=gha,mode=max
 
       - name: Check image metadata
         run: |
           docker run --rm --entrypoint sh frontdoor:ci -c 'test -f /app/package.json'
+          # npm, npx and corepack are removed from the runtime image (see Dockerfile).
+          docker run --rm --entrypoint sh frontdoor:ci -c '! command -v npm && ! command -v npx && ! command -v corepack'
           test "$(docker run --rm --entrypoint printenv frontdoor:ci COMMIT_SHA)" = "${{ steps.commit.outputs.sha }}"
+
+      # Image scan: the Debian packages, the Node.js runtime and node_modules
+      # that actually ship. Same rules as image-watch.yml.
+      - name: Install Trivy
+        uses: aquasecurity/setup-trivy@81e514348e19b6112ce2a7e3ecbafe19c1e1f567 # v0.3.1
+        with:
+          version: v0.77.0
+          cache: true
+
+      - name: Today's date
+        id: date
+        run: echo "date=$(date -u +%F)" >> "$GITHUB_OUTPUT"
+
+      - name: Cache Trivy vulnerability database
+        uses: actions/cache@v5
+        with:
+          path: ~/.cache/trivy
+          key: trivy-db-${{ steps.date.outputs.date }}
+          restore-keys: trivy-db-
+
+      - name: Scan image for vulnerabilities
+        run: |
+          # Every High and Critical finding, fixed or not, goes to the job summary.
+          trivy image --quiet --scanners vuln --severity HIGH,CRITICAL \
+            --ignorefile .trivyignore.yaml --format table --output trivy-report.txt frontdoor:ci
+          { echo '### Image scan: High and Critical findings'; echo '```'; cat trivy-report.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          cat trivy-report.txt
+          # The job fails only on findings that have a fix available. Triaged
+          # findings go in .trivyignore.yaml, with a statement and an expiry date.
+          trivy image --quiet --scanners vuln --severity HIGH,CRITICAL --ignore-unfixed \
+            --ignorefile .trivyignore.yaml --exit-code 1 --format table frontdoor:ci
 
       - name: Smoke test image
         run: |

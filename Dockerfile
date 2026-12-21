@@ -31,14 +31,22 @@ RUN npm run build \
     && npm prune --omit=dev \
     && npm cache clean --force
 
-# Stage 2: Production
-FROM ${NODE_IMAGE}
+# Stage 2: Production. The stage is named so that ci.yml and docker-publish.yml
+# can rebuild it without the layer cache (no-cache-filters: runtime).
+FROM ${NODE_IMAGE} AS runtime
 ARG COMMIT_SHA
 ARG BUILD_CHANNEL
 
-RUN apt-get update && apt-get install -y --no-install-recommends \
-    gosu \
-    && rm -rf /var/lib/apt/lists/*
+# Debian security fixes published after the base image was built are applied
+# here. This only works on a build that does not reuse this layer from a cache:
+# a cached layer keeps the packages of the day it was first built. npm is
+# removed: the app runs with plain `node` and never installs anything at
+# runtime, and npm's bundled dependencies (tar) only add CVEs.
+RUN apt-get update \
+    && apt-get upgrade -y --no-install-recommends \
+    && apt-get install -y --no-install-recommends gosu \
+    && rm -rf /var/lib/apt/lists/* \
+    && rm -rf /usr/local/lib/node_modules/npm /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack
 
 WORKDIR /app
 
