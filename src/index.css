@@ -49,6 +49,26 @@
   [role='button']:not(:disabled) {
     cursor: pointer;
   }
+
+  /* Native controls (scrollbars, selects, date inputs) follow the app theme, not the OS. */
+  :root {
+    color-scheme: light;
+  }
+  :root.dark {
+    color-scheme: dark;
+  }
+
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: var(--color-gray-300) transparent;
+  }
+  .dark * {
+    scrollbar-color: var(--color-gray-600) transparent;
+  }
+}
+
+@utility scrollbar-gutter-stable {
+  scrollbar-gutter: stable;
 }
 
 body {

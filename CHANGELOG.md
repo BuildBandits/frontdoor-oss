@@ -14,6 +14,10 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 
 - **npm is no longer in the Docker image**: Frontdoor runs with plain `node`, so `npm`, `npx` and `corepack` are removed from the image. Commands that went through npm inside the container need the `node` form: to prewarm the avatar cache, use `docker compose exec -u frontdoor frontdoor node server/scripts/prewarmAvatars.js` instead of `npm run avatars:prewarm`. Running from source is not affected.
 
+### Fixed
+
+- **Scrollbars in dark mode**: the page now declares its `color-scheme`, so in dark mode the browser draws dark scrollbars and native controls (selects, date inputs) instead of light ones. Scrollbars are thin, with a gray thumb on a transparent track in both themes. The `scrollbar-gutter-stable` class used by the group detail lists now exists (Tailwind CSS 4 does not provide it), so those lists keep room for their scrollbar.
+
 ### Security
 
 - **Image scanning**: CI now scans the built Docker image with Trivy (Debian packages, the Node.js runtime and `node_modules`) and fails on High or Critical findings that have a fix available; every High and Critical finding is listed in the job summary. Triaged findings go in `.trivyignore.yaml`, each with a statement and an expiry date. A nightly `image-watch` workflow re-scans the published `:latest` and `:X.Y` images and opens, updates or closes one `security` issue, and a second one while the scan itself cannot run; it never rebuilds or publishes anything. Each GitHub release now carries a CycloneDX SBOM of its image. What to do when a check complains is in `docs/image-security.md` (#215).
