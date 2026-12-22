@@ -20,6 +20,7 @@ import { useConfirmDialog } from '../hooks/useConfirmDialog';
 import ClearableSearchField from '../components/ClearableSearchField';
 import DropdownSelect from '../components/DropdownSelect';
 import GroupsTable from './groups/GroupsTable';
+import DeleteImpact from './groups/DeleteImpact';
 import { getUiStrings, resolveAppLanguage } from '../i18n';
 import { apiErrorMessage } from '../utils/apiErrors';
 import DocsHelpLink from '../components/DocsHelpLink';
@@ -543,6 +544,16 @@ export default function AdminGroups() {
     });
   };
 
+  // Deletions are confirmed only with their impact on screen; null when it could not be loaded.
+  const loadDeleteImpact = async (groupIds) => {
+    try {
+      return (await api.post('/groups/delete-impact', { groupIds })).data;
+    } catch (err) {
+      showToast(apiErrorMessage(err, ui, g.deleteImpactError), 'error');
+      return null;
+    }
+  };
+
   const handleDelete = async (group) => {
     if (!canEdit) {
       showToast(ui.admin.groups.readOnly, 'error');
@@ -550,9 +561,12 @@ export default function AdminGroups() {
     }
     const groupName = groupLabel(group);
     const sourceLabel = group.source === 'entra' ? g.importedFromEntra : g.local;
+    const impact = await loadDeleteImpact([group.id]);
+    if (!impact) return;
     openConfirm({
       title: g.deleteGroupTitle.replace('{source}', sourceLabel).replace('{name}', groupName),
       message: g.deleteGroupMessage,
+      details: <DeleteImpact impact={impact} g={g} />,
       confirmLabel: g.deleteGroup,
       onConfirm: async () => {
         try {
@@ -620,16 +634,12 @@ export default function AdminGroups() {
   const deleteSelectedGroups = async () => {
     if (selectedGroupIds.length === 0) return;
     const selectedCount = selectedGroupIds.length;
-    const selectedGroups = groups.filter((group) => selectedGroupIds.includes(group.id));
-    const groupsWithApps = selectedGroups.filter((group) => (group.app_count || 0) > 0).length;
-    const confirmMessage = [
-      g.bulkDeleteTitle.replace('{count}', selectedCount),
-      groupsWithApps > 0 ? g.bulkDeleteWithApps.replace('{count}', groupsWithApps) : null,
-      g.bulkDeleteMessage,
-    ].filter(Boolean).join('\n\n');
+    const impact = await loadDeleteImpact(selectedGroupIds);
+    if (!impact) return;
     openConfirm({
       title: g.bulkDeleteTitle.replace('{count}', selectedCount),
-      message: confirmMessage,
+      message: g.bulkDeleteMessage,
+      details: <DeleteImpact impact={impact} g={g} />,
       confirmLabel: g.bulkDeleteConfirm,
       onConfirm: async () => {
         try {

@@ -6,6 +6,11 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 
 ## [Unreleased]
 
+### Added
+
+- **Impact of a group deletion**: the confirmation for deleting one or more groups lists direct members, linked local and Entra groups, the groups that include them and the assigned apps, and highlights the apps that would be left with no group. If the impact cannot be loaded, nothing can be confirmed. New endpoint `POST /api/groups/delete-impact`. ([#228](https://github.com/BuildBandits/frontdoor-oss/issues/228))
+- **Deleted groups can be rebuilt from the audit log**: the `delete` event of a group stores its description, source, members, apps, linked groups and parent groups (all IDs, with names for up to 500 of each kind). It is written together with the deletion: if it cannot be saved, the group is not deleted. The entry is kept as long as the audit log (`log_retention_days`). ([#228](https://github.com/BuildBandits/frontdoor-oss/issues/228))
+
 ### Changed
 
 - **App quick actions**: in *Admin → Apps* the order is now edit, groups, duplicate, delete, and the groups action opens the group selection dialog for that app instead of the *Groups* page, where an entire group could be deleted by mistake. The dialog shows the name of the app. Saving sends only the groups added or removed, so groups assigned by someone else in the meantime are kept, and the audit entry lists both. Read-only admins can no longer use this action. ([#229](https://github.com/BuildBandits/frontdoor-oss/issues/229))

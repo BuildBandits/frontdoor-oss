@@ -14,6 +14,7 @@ const ID_KEYS = {
   removedGroupIds: 'groups',
   childGroupId: 'groups',
   childGroupIds: 'groups',
+  parentGroupIds: 'groups',
   sourceGroupId: 'groups',
   targetGroupId: 'groups',
   appId: 'apps',
