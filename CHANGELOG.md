@@ -6,6 +6,10 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 
 ## [Unreleased]
 
+### Security
+
+- **Image watch checks Node.js**: the nightly `image-watch` issue now also lists a published image whose Node.js is older than the newest release of its line. Trivy cannot see the Node.js runtime, so the image scan never reports it (#221).
+
 ## [1.8.0] — 2026-12-22
 
 Owners and admins now see when a newer Frontdoor release is out. The Docker image is also safer: every build applies the latest Debian security updates and npm is gone, which clears the 40 fixable High findings (18 in Debian packages, 22 in npm's bundled `tar`) that the image scan reports on 1.7.2 (#224).
