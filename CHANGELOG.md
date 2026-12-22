@@ -8,6 +8,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 
 ### Changed
 
+- **App quick actions**: in *Admin → Apps* the order is now edit, groups, duplicate, delete, and the groups action opens the group selection dialog for that app instead of the *Groups* page, where an entire group could be deleted by mistake. The dialog shows the name of the app. Read-only admins can no longer use this action. ([#229](https://github.com/BuildBandits/frontdoor-oss/issues/229))
 - **New-release badge**: the footer badge now reads "Update available"; the version number is in its tooltip and in the banner under the top bar, which is unchanged.
 
 ### Removed

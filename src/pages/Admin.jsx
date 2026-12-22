@@ -1,6 +1,6 @@
 import { useCallback, useState, useEffect, useEffectEvent, useRef, useMemo } from 'react';
 import { Plus } from 'lucide-react';
-import { useNavigate, useSearchParams } from 'react-router';
+import { useSearchParams } from 'react-router';
 import api from '../services/api';
 import { useAuthStore } from '../stores/authStore';
 import { useBranding } from '../stores/brandingStore';
@@ -27,7 +27,6 @@ import GroupAssignmentModal from './apps/GroupAssignmentModal';
 
 export default function Admin() {
   const { user } = useAuthStore();
-  const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
   const [apps, setApps] = useState([]);
   const [groups, setGroups] = useState([]);
@@ -659,13 +658,11 @@ export default function Admin() {
     setGroupAssignAllowNoChanges(allowNoChanges);
   };
 
-  const jumpToGroupsForApp = (app) => {
-    const query = [app.name, app.slug].filter(Boolean).join(' ');
-    navigate('/admin/groups', {
-      state: {
-        groupSearch: query,
-      },
-    });
+  // Quick action: groups of one app, without leaving the page. Saving needs a change here,
+  // unlike the step that follows creating or saving an app.
+  const manageAppGroups = (app) => {
+    const groupIds = Array.isArray(app.groupIds) ? app.groupIds : [];
+    openGroupAssignmentModal(app, groupIds, groupIds.includes(DEFAULT_GROUP_ID));
   };
 
   const closeGroupAssignmentModal = () => {
@@ -803,7 +800,7 @@ export default function Admin() {
         t={t}
         handleToggle={handleToggle}
         canEdit={canEdit}
-        jumpToGroupsForApp={jumpToGroupsForApp}
+        manageAppGroups={manageAppGroups}
         openEdit={openEdit}
         duplicateApp={duplicateApp}
         cloning={cloning}
