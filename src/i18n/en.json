@@ -181,7 +181,7 @@
     "updateBannerLink": "See what's new",
     "updateBannerDismiss": "Dismiss",
     "updateBannerDismissHint": "Hide for 24 hours",
-    "updateAvailable": "v{version} available",
+    "updateAvailable": "Update available",
     "updateAvailableTooltip": "Frontdoor {version} is out (this server runs {current}). Open the release notes.",
     "personalHomeView": "Personal Home view",
     "personalHomeViewShort": "Home view",
@@ -207,10 +207,6 @@
     "homeViewCompactMobileForced": "Mobile compact",
     "homeViewCompactMobileTitle": "Compact view forced on mobile",
     "dateAtTime": "{date} at {time}"
-  },
-  "footer": {
-    "licensedUnder": "Licensed under",
-    "licenseLabel": "MIT license"
   },
   "customization": {
     "title": "Customize",

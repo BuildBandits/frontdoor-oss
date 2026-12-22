@@ -181,7 +181,7 @@
     "updateBannerLink": "Scopri le novità",
     "updateBannerDismiss": "Nascondi",
     "updateBannerDismissHint": "Nascondi per 24 ore",
-    "updateAvailable": "v{version} disponibile",
+    "updateAvailable": "Aggiornamento disponibile",
     "updateAvailableTooltip": "È uscito Frontdoor {version} (questo server usa la {current}). Apri le note di rilascio.",
     "personalHomeView": "Vista Home personale",
     "personalHomeViewShort": "Vista Home",
@@ -207,10 +207,6 @@
     "homeViewCompactMobileForced": "Compatta mobile",
     "homeViewCompactMobileTitle": "Vista compatta forzata su mobile",
     "dateAtTime": "{date} alle {time}"
-  },
-  "footer": {
-    "licensedUnder": "Distribuito con",
-    "licenseLabel": "licenza MIT"
   },
   "customization": {
     "title": "Personalizza",
