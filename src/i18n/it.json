@@ -1090,6 +1090,7 @@
       "deleteGroupTooltip": "Elimina gruppo",
       "bulkDeleteTitle": "Eliminare definitivamente {count} gruppi selezionati?",
       "deleteImpactError": "Impossibile verificare gli effetti dell'eliminazione: nessun gruppo è stato eliminato.",
+      "deleteImpactLabel": "Effetti dell'eliminazione",
       "deleteImpactMembers": "Membri diretti",
       "deleteImpactChildGroups": "Gruppi locali collegati",
       "deleteImpactEntraGroups": "Gruppi Entra collegati",

@@ -1090,6 +1090,7 @@
       "deleteGroupTooltip": "Delete group",
       "bulkDeleteTitle": "Delete {count} selected groups permanently?",
       "deleteImpactError": "Could not check what this deletion would affect, so nothing was deleted.",
+      "deleteImpactLabel": "Impact of the deletion",
       "deleteImpactMembers": "Direct members",
       "deleteImpactChildGroups": "Linked local groups",
       "deleteImpactEntraGroups": "Linked Entra groups",

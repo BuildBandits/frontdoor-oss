@@ -5,7 +5,7 @@ import db, { logRbacAudit } from '../db.js';
 
 const byGroup = {
   members: db.prepare(`
-    SELECT u.id, COALESCE(u.display_name, u.email) AS name
+    SELECT u.id, COALESCE(NULLIF(u.display_name, ''), u.email) AS name
     FROM user_group_members m JOIN users u ON u.id = m.user_id
     WHERE m.group_id = ? ORDER BY name, u.id
   `),
@@ -19,7 +19,15 @@ const byGroup = {
   `),
   parentGroups: db.prepare(`
     SELECT g.id, g.name FROM group_group_memberships m JOIN user_groups g ON g.id = m.parent_group_id
-    WHERE m.child_group_id = ? ORDER BY g.name
+    WHERE m.child_group_id = @id
+    UNION
+    -- Groups that link an imported group deleted in Entra: its members reach their apps
+    -- through the memberships that deleteGroups drops.
+    SELECT g.id, g.name FROM user_groups d
+    JOIN group_entra_group_memberships m ON m.entra_group_id = d.entra_group_id
+    JOIN user_groups g ON g.id = m.parent_group_id
+    WHERE d.id = @id AND d.source = 'entra' AND d.entra_deleted_at IS NOT NULL
+    ORDER BY 2
   `),
   entraGroups: db.prepare(`
     SELECT m.entra_group_id AS id, COALESCE(c.display_name, m.entra_group_id) AS name
@@ -29,7 +37,7 @@ const byGroup = {
 };
 
 function readContent(groupId) {
-  return Object.fromEntries(Object.entries(byGroup).map(([key, statement]) => [key, statement.all(groupId)]));
+  return Object.fromEntries(Object.entries(byGroup).map(([key, statement]) => [key, key === 'parentGroups' ? statement.all({ id: groupId }) : statement.all(groupId)]));
 }
 
 function mergeById(lists) {

@@ -7,6 +7,7 @@ process.env.JWT_SECRET = 'group-deletion-test-secret-0123456789';
 
 const { default: db } = await import('../server/db.js');
 const { createApp } = await import('../server/app.js');
+const { getOpenNotification, raiseNotification } = await import('../server/services/notifications.js');
 const { describeAuditLog } = await import('../src/utils/auditFormatters.js');
 const { getUiStrings, loadLanguage } = await import('../src/i18n/index.js');
 await loadLanguage('en');
@@ -43,7 +44,7 @@ before(async () => {
 after(() => new Promise((resolve) => server.close(resolve)));
 
 beforeEach(() => {
-  for (const table of ['rbac_audit_logs', 'user_group_members', 'app_permissions', 'group_group_memberships', 'group_entra_group_memberships', 'entra_group_cache', 'apps']) {
+  for (const table of ['notifications', 'entra_user_group_memberships', 'rbac_audit_logs', 'user_group_members', 'app_permissions', 'group_group_memberships', 'group_entra_group_memberships', 'entra_group_cache', 'apps']) {
     run(`DELETE FROM ${table}`);
   }
   run("DELETE FROM user_groups WHERE id LIKE 'g-%'");
@@ -120,6 +121,35 @@ test('bulk delete keeps the links between groups deleted together', async () => 
   assert.deepEqual(rows['g-b'].parentGroupIds, ['g-a']);
   assert.equal(rows['g-b'].refs.groups['g-a'], 'Alpha');
   assert.equal(rows['g-a'].bulk, true);
+});
+
+test('deleting an imported group already deleted in Entra reports the groups that link it', async () => {
+  run("INSERT INTO user_groups (id, name, source, entra_group_id, entra_deleted_at) VALUES ('g-e', 'Imported', 'entra', 'entra-1', datetime('now'))");
+  run("INSERT INTO user_group_members (user_id, group_id) VALUES ('u-2', 'g-e')");
+  run("INSERT INTO entra_user_group_memberships (user_id, entra_group_id) VALUES ('u-2', 'entra-1')");
+  raiseNotification({ type: 'entra_group_deleted', subjectKey: 'g-e' });
+  assert.deepEqual(names((await impactOf(['g-e'])).parentGroups), ['Alpha']);
+
+  assert.equal((await request('/api/groups/g-e', { method: 'DELETE' })).status, 200);
+  const [{ details }] = deleteRows();
+  assert.equal(details.source, 'entra');
+  assert.equal(details.entraGroupId, 'entra-1');
+  assert.deepEqual(details.parentGroupIds, ['g-a']);
+  assert.equal(count('entra_user_group_memberships'), 0);
+  assert.equal(getOpenNotification('entra_group_deleted', 'g-e'), null);
+});
+
+test('an imported group still in Entra keeps the access of the groups that link it', async () => {
+  run("INSERT INTO user_groups (id, name, source, entra_group_id) VALUES ('g-e', 'Imported', 'entra', 'entra-1')");
+  run("INSERT INTO entra_user_group_memberships (user_id, entra_group_id) VALUES ('u-2', 'entra-1')");
+  assert.deepEqual((await impactOf(['g-e'])).parentGroups, []);
+  assert.equal((await request('/api/groups/g-e', { method: 'DELETE' })).status, 200);
+  assert.equal(count('entra_user_group_memberships'), 1);
+});
+
+test('members without a display name are listed by address', async () => {
+  run("UPDATE users SET display_name = '' WHERE id = 'u-1'");
+  assert.ok(names((await impactOf(['g-b'])).members).includes('u-1@contoso.com'));
 });
 
 test('nothing is deleted when the snapshot cannot be written', async () => {

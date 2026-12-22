@@ -1,10 +1,10 @@
 const MAX_NAMES = 10;
 
-function Names({ items, g }) {
-  const hidden = items.length - MAX_NAMES;
+function Names({ items, g, max = MAX_NAMES }) {
+  const hidden = items.length - max;
   return (
     <>
-      {items.slice(0, MAX_NAMES).map((item) => item.name).join(', ')}
+      {items.slice(0, max).map((item) => item.name).join(', ')}
       {hidden > 0 && ` ${g.deleteImpactMore.replace('{count}', hidden)}`}
     </>
   );
@@ -25,11 +25,11 @@ export default function DeleteImpact({ impact, g }) {
   }
 
   return (
-    <div className="mt-4 max-h-[45vh] space-y-3 overflow-y-auto text-sm">
+    <div tabIndex={0} role="group" aria-label={g.deleteImpactLabel} className="mt-4 max-h-[45vh] space-y-3 overflow-y-auto text-sm">
       {impact.orphanedApps.length > 0 && (
         <div className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-amber-800 dark:border-amber-900/60 dark:bg-amber-950/30 dark:text-amber-200">
           <p className="font-semibold">{g.deleteImpactOrphanedApps} ({impact.orphanedApps.length})</p>
-          <p className="mt-1 wrap-anywhere"><Names items={impact.orphanedApps} g={g} /></p>
+          <p className="mt-1 wrap-anywhere"><Names items={impact.orphanedApps} g={g} max={Infinity} /></p>
           <p className="mt-1 text-xs">{g.deleteImpactOrphanedAppsHelp}</p>
         </div>
       )}
