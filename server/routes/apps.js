@@ -693,60 +693,49 @@ router.put('/:id', authenticate, isAdminEditor, async (req, res) => {
 });
 
 // Sync an existing app group assignment set (admin only)
+// Changes the groups of an app. `addGroupIds` / `removeGroupIds` touch only the listed
+// groups, so assignments made elsewhere meanwhile are kept; `groupIds` replaces the whole set.
 router.post('/:id/groups', authenticate, isAdminEditor, (req, res) => {
   const { id } = req.params;
-  const { groupIds } = req.body;
+  const { groupIds, addGroupIds = [], removeGroupIds = [] } = req.body;
+  const replaceAll = groupIds !== undefined || (req.body.addGroupIds === undefined && req.body.removeGroupIds === undefined);
 
   const app = db.prepare('SELECT id FROM apps WHERE id = ?').get(id);
   if (!app) {
     return res.status(404).json({ error: 'App not found', code: 'app_not_found' });
   }
 
-  if (!Array.isArray(groupIds)) {
-    return res.status(400).json({ error: 'groupIds must be an array', code: 'invalid_group_ids' });
+  if (!(replaceAll ? [groupIds] : [addGroupIds, removeGroupIds]).every(Array.isArray)) {
+    return res.status(400).json({ error: 'Group ids must be arrays', code: 'invalid_group_ids' });
   }
 
-  const normalizedGroupIds = [...new Set(groupIds.filter((groupId) => typeof groupId === 'string' && groupId.trim()))];
-
-  const placeholders = normalizedGroupIds.map(() => '?').join(', ');
-  const existingGroups = normalizedGroupIds.length > 0
-    ? db.prepare(`SELECT id FROM user_groups WHERE id IN (${placeholders})`).all(...normalizedGroupIds)
-    : [];
-
-  if (existingGroups.length !== normalizedGroupIds.length) {
+  const normalize = (ids) => [...new Set(ids.filter((groupId) => typeof groupId === 'string' && groupId.trim()))];
+  const wantedIds = normalize(replaceAll ? groupIds : addGroupIds);
+  const groupExists = db.prepare('SELECT 1 FROM user_groups WHERE id = ?');
+  if (!wantedIds.every((groupId) => groupExists.get(groupId))) {
     return res.status(400).json({ error: 'One or more selected groups were not found', code: 'groups_not_found' });
   }
 
-  const currentGroupIds = db.prepare('SELECT group_id FROM app_permissions WHERE app_id = ? ORDER BY group_id')
-    .all(id)
-    .map((row) => row.group_id);
-  const currentGroupIdSet = new Set(currentGroupIds);
-  const requestedGroupIdSet = new Set(normalizedGroupIds);
-  const insertPermission = db.prepare('INSERT OR IGNORE INTO app_permissions (app_id, group_id) VALUES (?, ?)');
-  const removePermission = db.prepare('DELETE FROM app_permissions WHERE app_id = ? AND group_id = ?');
+  const currentGroupIds = db.prepare('SELECT group_id FROM app_permissions WHERE app_id = ? ORDER BY group_id').pluck().all(id);
+  const addedGroupIds = wantedIds.filter((groupId) => !currentGroupIds.includes(groupId));
+  const unwanted = replaceAll ? null : new Set(normalize(removeGroupIds));
+  const removedGroupIds = currentGroupIds.filter((groupId) => !wantedIds.includes(groupId) && (replaceAll || unwanted.has(groupId)));
 
-  let added = 0;
-  let removed = 0;
-  const syncAppGroups = db.transaction(() => {
-    for (const currentGroupId of currentGroupIds) {
-      if (requestedGroupIdSet.has(currentGroupId)) continue;
-      const result = removePermission.run(id, currentGroupId);
-      removed += result.changes || 0;
-    }
+  db.transaction(() => {
+    const removePermission = db.prepare('DELETE FROM app_permissions WHERE app_id = ? AND group_id = ?');
+    const insertPermission = db.prepare('INSERT OR IGNORE INTO app_permissions (app_id, group_id) VALUES (?, ?)');
+    for (const groupId of removedGroupIds) removePermission.run(id, groupId);
+    for (const groupId of addedGroupIds) insertPermission.run(id, groupId);
+  })();
 
-    for (const groupId of normalizedGroupIds) {
-      if (currentGroupIdSet.has(groupId)) continue;
-      const result = insertPermission.run(id, groupId);
-      added += result.changes || 0;
-    }
-  });
-
-  syncAppGroups();
-
+  const added = addedGroupIds.length;
+  const removed = removedGroupIds.length;
   if (added > 0 || removed > 0) {
     logRbacAudit(req.user.id, 'sync_apps', 'permission', id, {
       appIds: [id],
-      groupIds: normalizedGroupIds,
+      groupIds: [...currentGroupIds.filter((groupId) => !removedGroupIds.includes(groupId)), ...addedGroupIds],
+      addedGroupIds,
+      removedGroupIds,
       added,
       removed,
     });

@@ -1,6 +1,6 @@
 import { useCallback, useState, useEffect, useEffectEvent, useRef, useMemo } from 'react';
 import { Plus } from 'lucide-react';
-import { useNavigate, useSearchParams } from 'react-router';
+import { useSearchParams } from 'react-router';
 import api from '../services/api';
 import { useAuthStore } from '../stores/authStore';
 import { useBranding } from '../stores/brandingStore';
@@ -27,7 +27,6 @@ import GroupAssignmentModal from './apps/GroupAssignmentModal';
 
 export default function Admin() {
   const { user } = useAuthStore();
-  const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
   const [apps, setApps] = useState([]);
   const [groups, setGroups] = useState([]);
@@ -475,8 +474,9 @@ export default function Admin() {
         if (!includeDefaultGroup) {
           openGroupAssignmentModal({
             ...res.data?.app,
-            defaultIncluded: false,
-          }, clonedGroupIds, false, true);
+            // Created with no groups: the cloned ones are only a suggestion until saved.
+            groupIds: [],
+          }, clonedGroupIds, true);
         }
       } else {
         await api.put(`/apps/${editing.id}`, {
@@ -501,7 +501,6 @@ export default function Admin() {
           openGroupAssignmentModal(
             savedApp,
             savedApp.groupIds,
-            savedApp.groupIds.includes(DEFAULT_GROUP_ID),
             true
           );
         } else {
@@ -650,22 +649,19 @@ export default function Admin() {
     }
   }, [showOnlyOrphanApps, orphanApps.length]);
 
-  const openGroupAssignmentModal = (app, selectedIds = [], defaultIncluded = false, allowNoChanges = false) => {
+  const openGroupAssignmentModal = (app, selectedIds = [], allowNoChanges = false) => {
     const normalizedSelectedIds = [...new Set(selectedIds.filter(Boolean))];
-    setPendingGroupAssignApp({ ...app, defaultIncluded });
+    setPendingGroupAssignApp(app);
     setGroupAssignSelection(normalizedSelectedIds);
     setGroupAssignInitialSelection(normalizedSelectedIds);
     setGroupAssignSearch('');
     setGroupAssignAllowNoChanges(allowNoChanges);
   };
 
-  const jumpToGroupsForApp = (app) => {
-    const query = [app.name, app.slug].filter(Boolean).join(' ');
-    navigate('/admin/groups', {
-      state: {
-        groupSearch: query,
-      },
-    });
+  // Quick action: groups of one app, without leaving the page. Saving needs a change here,
+  // unlike the step that follows creating or saving an app.
+  const manageAppGroups = (app) => {
+    openGroupAssignmentModal(app, Array.isArray(app.groupIds) ? app.groupIds : []);
   };
 
   const closeGroupAssignmentModal = () => {
@@ -693,7 +689,12 @@ export default function Admin() {
 
     setAssigningGroups(true);
     try {
-      const res = await api.post(`/apps/${pendingGroupAssignApp.id}/groups`, { groupIds: groupAssignSelection });
+      // Only the differences, so groups assigned elsewhere since the list was loaded are kept.
+      const assignedIds = pendingGroupAssignApp.groupIds || [];
+      const res = await api.post(`/apps/${pendingGroupAssignApp.id}/groups`, {
+        addGroupIds: groupAssignSelection.filter((groupId) => !assignedIds.includes(groupId)),
+        removeGroupIds: assignedIds.filter((groupId) => !groupAssignSelection.includes(groupId)),
+      });
       loadApps();
       closeGroupAssignmentModal();
       pushNotice(
@@ -803,7 +804,7 @@ export default function Admin() {
         t={t}
         handleToggle={handleToggle}
         canEdit={canEdit}
-        jumpToGroupsForApp={jumpToGroupsForApp}
+        manageAppGroups={manageAppGroups}
         openEdit={openEdit}
         duplicateApp={duplicateApp}
         cloning={cloning}

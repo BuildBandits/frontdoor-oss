@@ -65,15 +65,15 @@ function GroupAssignmentDialog({
 
         <div className="p-6 sm:p-8">
           <div className="mb-6">
-            <h2 id="apps-dialog-2-title" className="text-2xl font-extrabold text-dark dark:text-gray-100">{a.addToGroupsTitle}</h2>
+            <h2 id="apps-dialog-2-title" className="pr-10 wrap-anywhere text-2xl font-extrabold text-dark dark:text-gray-100">{a.addToGroupsTitle.replace('{name}', () => pendingGroupAssignApp.name)}</h2>
             <p className="text-gray-500 dark:text-gray-400 mt-1">
               {a.addToGroupsHelp}
             </p>
-            {pendingGroupAssignApp?.defaultIncluded ? (
+            {groupAssignSelection.includes(DEFAULT_GROUP_ID) ? (
               <p className="text-xs text-gray-400 dark:text-gray-500 mt-2">
                 {a.defaultGroupAlreadyCreated}
               </p>
-            ) : (
+            ) : groupAssignSelection.length === 0 && (
               <p className="text-xs text-gray-400 dark:text-gray-500 mt-2">
                 {a.defaultGroupMissingHelp}
               </p>
@@ -180,7 +180,7 @@ function GroupAssignmentDialog({
               onClick={closeGroupAssignmentModal}
               className="px-4 py-2.5 text-sm font-medium text-gray-600 dark:text-gray-300 hover:text-dark dark:hover:text-white hover:bg-gray-100 dark:hover:bg-gray-800 rounded-xl transition-colors"
             >
-              {a.skipGroupAssignment}
+              {groupAssignAllowNoChanges ? a.skipGroupAssignment : ui.common.cancel}
             </button>
             <button
               type="button"
