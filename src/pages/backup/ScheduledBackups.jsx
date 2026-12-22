@@ -5,6 +5,7 @@ import { apiErrorMessage } from '../../utils/apiErrors';
 import { formatLocalDateTime } from '../../utils/dateTime';
 
 const FIELD = 'mt-1 block w-full rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 px-3 py-2 text-sm text-gray-700 dark:text-gray-200 focus:border-accent focus:ring-accent';
+const REFRESH_INTERVAL_MS = 30 * 1000;
 const LABEL = 'block text-sm font-medium text-gray-700 dark:text-gray-200';
 
 // Name of a day, 0 = Sunday (2023-01-01 was a Sunday).
@@ -28,8 +29,18 @@ export default function ScheduledBackups({ ui, language, pushNotice, formatBytes
       setFailed(apiErrorMessage(error, ui, copy.scheduleLoadFailed));
     }
   });
+  // Keeps the state and the list of copies current, without touching unsaved settings.
+  const refresh = useEffectEvent(async () => {
+    try {
+      setSchedule((await api.get('/backups/schedule')).data);
+    } catch {
+      // Tried again at the next interval.
+    }
+  });
   useEffect(() => {
     load();
+    const timer = setInterval(() => refresh(), REFRESH_INTERVAL_MS);
+    return () => clearInterval(timer);
   }, []);
 
   const save = async (event) => {

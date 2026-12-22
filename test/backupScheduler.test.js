@@ -14,6 +14,7 @@ const { analyzeBackupFile, createBackupFile, restoreBackupFile } = await import(
 const { getOpenNotification } = await import('../server/services/notifications.js');
 const {
   BACKUP_DIR, getBackupSchedule, getScheduleSlots, listScheduledBackups, runDueBackup, startBackupScheduler, updateBackupSchedule,
+  withScheduledBackupsPaused,
 } = await import('../server/services/backupScheduler.js');
 
 const ROME = 'Europe/Rome';
@@ -24,6 +25,7 @@ const slots = (settings, now, zone = 'UTC') => {
   return [previous.toISOString(), next.toISOString()];
 };
 const names = async () => (await listScheduledBackups()).map((file) => file.name);
+const readAttempts = () => db.prepare('SELECT attempts FROM backup_schedule').pluck().get();
 const openFailure = () => getOpenNotification('backup_failed', 'scheduled');
 
 let server;
@@ -117,16 +119,66 @@ test('a failure keeps the copies, notifies, and is cleared by the next success',
   fs.mkdirSync(path.join(blocker, 'x'), { recursive: true });
   assert.equal(await runDueBackup(at('2026-03-12T02:00:00Z')), false);
   assert.deepEqual(await names(), copies);
-  assert.ok(openFailure().payload.message);
+  assert.deepEqual(Object.keys(openFailure().payload), ['code'], 'no server paths for admins who are not owners');
   const failed = await getBackupSchedule();
   assert.ok(failed.lastError);
   assert.equal(failed.lastSuccessAt, '2026-03-11T02:00:00.000Z');
-  assert.equal(await runDueBackup(at('2026-03-12T02:01:00Z')), null, 'retried at the next scheduled time');
 
   fs.rmSync(blocker, { recursive: true });
   assert.equal(await runDueBackup(at('2026-03-13T02:00:00Z')), true);
   assert.equal(openFailure(), null);
   assert.equal((await getBackupSchedule()).lastError, null);
+});
+
+test('a failed run is tried again every hour, up to three times', async () => {
+  updateBackupSchedule(DAILY, 'owner', at('2026-03-10T12:00:00Z'));
+  const createBackup = async () => { throw new Error('disk full'); };
+  const run = (time, options) => runDueBackup(at(`2026-03-${time}:00Z`), options);
+  assert.equal(await run('11T02:00', { createBackup }), false);
+  assert.equal(await run('11T02:59', { createBackup }), null);
+  assert.equal(await run('11T03:00', { createBackup }), false);
+  assert.equal(await run('11T04:00', { createBackup }), false);
+  assert.equal(await run('11T05:00', { createBackup }), null);
+  assert.equal(await run('12T02:00', { createBackup }), false, 'the next scheduled time starts over');
+  assert.equal(await run('12T03:00'), true);
+  assert.equal(await run('12T04:00'), null);
+  assert.equal(openFailure(), null);
+});
+
+test('a copy that cannot be read back, or misses rows, does not replace the others', async () => {
+  updateBackupSchedule({ ...DAILY, copies: 1 }, 'owner', at('2026-03-10T12:00:00Z'));
+  await runDueBackup(at('2026-03-11T02:00:00Z'));
+  const copies = await names();
+  const damaged = async (options) => {
+    const result = await createBackupFile(options);
+    fs.truncateSync(options.outputPath, Math.floor(fs.statSync(options.outputPath).size / 2));
+    return result;
+  };
+  const incomplete = async (options) => {
+    const { manifest } = await createBackupFile(options);
+    return { manifest: { ...manifest, tables: manifest.tables.map((table) => ({ ...table, rows: table.rows + 1 })) } };
+  };
+  assert.equal(await runDueBackup(at('2026-03-12T02:00:00Z'), { createBackup: damaged }), false);
+  assert.equal(await runDueBackup(at('2026-03-13T02:00:00Z'), { createBackup: incomplete }), false);
+  assert.equal(openFailure().payload.code, 'backup_incomplete');
+  assert.deepEqual(await names(), copies);
+  assert.deepEqual(fs.readdirSync(BACKUP_DIR), copies);
+});
+
+test('backups go on after a wrong clock is corrected, and the new copy is kept', async () => {
+  updateBackupSchedule({ ...DAILY, copies: 1 }, 'owner', at('2026-03-10T12:00:00Z'));
+  assert.equal(await runDueBackup(at('2099-01-01T02:00:00Z')), true);
+  assert.equal(await runDueBackup(at('2026-03-11T02:00:00Z')), true);
+  assert.deepEqual(await names(), ['frontdoor-auto-2026-03-11T02-00-00Z.tar.gz']);
+  assert.equal(await runDueBackup(at('2026-03-11T02:01:00Z')), null);
+});
+
+test('no backup starts during a restore', async () => {
+  updateBackupSchedule(DAILY, 'owner', at('2026-03-10T12:00:00Z'));
+  await withScheduledBackupsPaused(async () => {
+    assert.equal(await runDueBackup(at('2026-03-11T02:00:00Z')), null);
+  });
+  assert.equal(await runDueBackup(at('2026-03-11T02:01:00Z')), true);
 });
 
 test('a run cut off by a restart is reported at startup', () => {
@@ -135,7 +187,8 @@ test('a run cut off by a restart is reported at startup', () => {
   updateBackupSchedule(DAILY, 'owner');
   db.prepare("UPDATE backup_schedule SET last_started_at = '2026-03-11T02:00:00.000Z', last_success_at = '2026-03-10T02:00:00.000Z'").run();
   clearInterval(startBackupScheduler());
-  assert.match(openFailure().payload.message, /stopped while the backup was running/);
+  assert.equal(openFailure().payload.code, 'interrupted');
+  assert.equal(readAttempts(), 3, 'not retried before the next scheduled time');
 });
 
 test('restoring a backup leaves the schedule alone', async () => {

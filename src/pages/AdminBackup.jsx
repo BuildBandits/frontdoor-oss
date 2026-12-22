@@ -295,6 +295,7 @@ export default function AdminBackup() {
       if ((verification.integrity && verification.integrity !== 'ok') || verification.foreignKeyViolations > 0) {
         lines.push(copy.restoreVerificationIssues.replace('{count}', String(verification.foreignKeyViolations || 0)));
       }
+      if (payload.scheduledBackupsOff) lines.push(copy.restoreScheduleOff);
       lines.push(payload.sessionValid ? copy.restoreReloading : copy.restoreSignInAgain);
       return lines.join(' ');
     };

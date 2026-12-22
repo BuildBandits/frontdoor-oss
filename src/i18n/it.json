@@ -827,6 +827,7 @@
       "restoreTablesNotInArchive": "Tabelle assenti dal backup, lasciate invariate: {tables}.",
       "restoreVerificationIssues": "Il controllo dopo il ripristino ha trovato problemi ({count} violazioni di chiavi esterne): verifica i dati prima di usarli.",
       "restoreReloading": "Ricaricamento…",
+      "restoreScheduleOff": "I backup automatici sono disattivati su questa installazione: attivali da questa pagina.",
       "restoreSignInAgain": "Il tuo account non è nei dati ripristinati: accedi di nuovo.",
       "restoreNewerTitle": "Backup di una versione più recente",
       "restoreNewerMessage": "Questo backup è stato creato da Frontdoor {source}, più recente della versione installata {current}. Il ripristino potrebbe scartare dati che questa versione non conosce. Ripristinare comunque?",
@@ -1724,6 +1725,7 @@
     "failed_to_create_app": "Impossibile creare l'app.",
     "failed_to_create_backup": "Impossibile creare il backup.",
     "failed_to_create_plugin": "Impossibile creare il plugin.",
+    "backup_incomplete": "Il backup non contiene tutti i dati esportati.",
     "backup_schedule_copies_invalid": "Conserva da 1 a 90 copie.",
     "backup_schedule_frequency_invalid": "Scegli una frequenza di backup valida.",
     "backup_schedule_time_invalid": "Inserisci un'ora valida.",
@@ -1874,7 +1876,7 @@
       },
       "backup_failed": {
         "title": "Backup automatico non riuscito",
-        "body": "L'ultimo backup automatico non è stato creato. Le copie precedenti sono ancora disponibili."
+        "body": "L'ultimo backup automatico non è stato creato. Le copie precedenti sono ancora disponibili. Un owner può vedere i dettagli nella pagina dei backup."
       },
       "user_first_sign_in": {
         "title": "Primo accesso",

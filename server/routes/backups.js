@@ -16,7 +16,7 @@ import {
   writeDatabaseFile,
 } from '../services/backup.js';
 import { getBackupExportJob, getBackupExportJobArchive, startBackupExportJob, subscribeBackupExportJob } from '../services/backupJobs.js';
-import { findScheduledBackup, getBackupSchedule, updateBackupSchedule } from '../services/backupScheduler.js';
+import { findScheduledBackup, getBackupSchedule, updateBackupSchedule, withScheduledBackupsPaused } from '../services/backupScheduler.js';
 import { respondWithError, UserFacingError } from '../services/errors.js';
 
 const router = express.Router();
@@ -272,10 +272,12 @@ router.post('/restore', authenticate, isOwner, requireBinaryUpload, async (req, 
   try {
     uploadPath = await receiveUpload(req);
     const allowNewerVersion = req.query.allowNewer === 'true';
-    const result = await restoreBackupFile(uploadPath, { allowNewerVersion, passphrase: readPassphrase(req) });
+    const result = await withScheduledBackupsPaused(() => restoreBackupFile(uploadPath, { allowNewerVersion, passphrase: readPassphrase(req) }));
     // The restored users table may no longer contain the owner who started the restore.
     const sessionValid = Boolean(db.prepare('SELECT 1 FROM users WHERE id = ? AND is_active = 1').get(req.user.id));
-    res.json({ ...result, sessionValid });
+    // Archives do not carry the schedule: after a move to a new server it is off.
+    const { settings } = await getBackupSchedule();
+    res.json({ ...result, sessionValid, scheduledBackupsOff: settings.frequency === 'off' });
   } catch (error) {
     console.error('Backup restore failed:', error.message);
     respondWithError(res, error, { status: 500, code: 'failed_to_restore_backup' });

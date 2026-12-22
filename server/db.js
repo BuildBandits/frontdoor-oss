@@ -223,6 +223,7 @@ db.exec(`
     copies INTEGER NOT NULL,
     updated_at TEXT,
     last_started_at TEXT,
+    attempts INTEGER NOT NULL DEFAULT 0,
     last_success_at TEXT,
     last_error_at TEXT,
     last_error TEXT

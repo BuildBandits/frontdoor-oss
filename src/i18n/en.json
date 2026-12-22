@@ -827,6 +827,7 @@
       "restoreTablesNotInArchive": "Tables not in the backup were left unchanged: {tables}.",
       "restoreVerificationIssues": "The post-restore check found issues ({count} foreign key violation(s)); review the data before relying on it.",
       "restoreReloading": "Reloading…",
+      "restoreScheduleOff": "Scheduled backups are off on this installation: turn them on from this page.",
       "restoreSignInAgain": "Your account is not in the restored data: sign in again.",
       "restoreNewerTitle": "Backup from a newer version",
       "restoreNewerMessage": "This backup was created by Frontdoor {source}, newer than the installed {current}. Restoring it may drop data this version does not know about. Restore anyway?",
@@ -1724,6 +1725,7 @@
     "failed_to_create_app": "Could not create the app.",
     "failed_to_create_backup": "Could not create the backup.",
     "failed_to_create_plugin": "Could not create the plugin.",
+    "backup_incomplete": "The backup does not contain all the exported data.",
     "backup_schedule_copies_invalid": "Keep between 1 and 90 copies.",
     "backup_schedule_frequency_invalid": "Choose a valid backup frequency.",
     "backup_schedule_time_invalid": "Enter a valid time.",
@@ -1874,7 +1876,7 @@
       },
       "backup_failed": {
         "title": "Scheduled backup failed",
-        "body": "The last scheduled backup was not created. The previous copies are still there."
+        "body": "The last scheduled backup was not created. The previous copies are still there. An owner can see the details on the backup page."
       },
       "user_first_sign_in": {
         "title": "First sign-in",

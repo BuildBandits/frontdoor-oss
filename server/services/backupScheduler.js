@@ -16,11 +16,17 @@ export const BACKUP_DIR = path.resolve(process.env.BACKUP_DIR || path.join(path.
 const FREQUENCIES = ['off', 'daily', 'weekly'];
 const MAX_COPIES = 90;
 const CHECK_INTERVAL_MS = 60 * 1000;
+const MAX_ATTEMPTS = 3;
+const RETRY_AFTER_MS = 60 * 60 * 1000;
 const NOTIFICATION_SUBJECT = 'scheduled';
 // UTC time in the name: it gives the age of a copy even if the file is copied or
 // touched. Only files with this exact name are listed, downloaded or removed.
 const FILE_NAME = /^frontdoor-auto-(\d{4}-\d{2}-\d{2})T(\d{2})-(\d{2})-(\d{2})Z\.tar\.gz$/;
 const PARTIAL_FILE_NAME = /^frontdoor-auto-[\dTZ-]+\.tar\.gz\.partial$/;
+
+// The run in progress, if any, and how many restores are holding back new ones.
+let running = null;
+let paused = 0;
 
 // Used until an owner saves the settings for the first time.
 const DEFAULTS = { frequency: 'off', weekday: 0, time_of_day: '02:00', copies: 7, last_success_at: null, last_error_at: null, last_error: null };
@@ -136,28 +142,38 @@ export function updateBackupSchedule(input, actorId, now = new Date()) {
   logRbacAudit(actorId, 'update', 'branding', 'backup-schedule', { changes });
 }
 
-function recordFailure(message, now) {
-  db.prepare("UPDATE backup_schedule SET last_error = ?, last_error_at = ? WHERE id = 'default'").run(message, now.toISOString());
+// The full message is for the owners' page; notifications reach every admin and carry only a code.
+function recordFailure(message, code) {
+  db.prepare("UPDATE backup_schedule SET last_error = ?, last_error_at = ? WHERE id = 'default'").run(message, new Date().toISOString());
   raiseNotification({
     type: NOTIFICATION_TYPES.BACKUP_FAILED,
     subjectKey: NOTIFICATION_SUBJECT,
     severity: 'critical',
-    payload: { message },
+    payload: { code },
   });
 }
 
-async function removeOldCopies(copies) {
-  for (const file of (await listScheduledBackups()).slice(copies)) {
+// Keeps the copy just written plus the newest others, whatever the names say: a copy
+// dated in the future by a wrong clock must not push out the new ones.
+async function removeOldCopies(writtenName, copies) {
+  const others = (await listScheduledBackups()).filter((file) => file.name !== writtenName);
+  for (const file of others.slice(copies - 1)) {
     await fsp.rm(path.join(BACKUP_DIR, file.name), { force: true });
   }
 }
 
-// The run in progress, if any.
-let running = null;
+// Reads the archive back in full and compares it with what was exported.
+async function verifyCopy(filePath, manifest) {
+  const report = await analyzeBackupFile(filePath);
+  const rows = new Map(report.tables.map((table) => [table.name, table.rows]));
+  if (!manifest.tables.every((table) => rows.get(table.name) === table.rows)) {
+    throw new UserFacingError('The backup does not contain all the exported rows', { code: 'backup_incomplete' });
+  }
+}
 
-async function runBackup(now) {
-  // Recorded first: a run that fails, or takes the process down, waits for the next slot.
-  db.prepare("UPDATE backup_schedule SET last_started_at = ? WHERE id = 'default'").run(now.toISOString());
+async function runBackup(now, attempt, createBackup) {
+  // Recorded first, so a run that takes the process down is not repeated at every start.
+  db.prepare("UPDATE backup_schedule SET last_started_at = ?, attempts = ? WHERE id = 'default'").run(now.toISOString(), attempt);
   const name = `frontdoor-auto-${now.toISOString().slice(0, 19).replace(/:/g, '-')}Z.tar.gz`;
   const target = path.join(BACKUP_DIR, name);
   const partial = `${target}.partial`;
@@ -166,41 +182,66 @@ async function runBackup(now) {
     for (const entry of await fsp.readdir(BACKUP_DIR)) {
       if (PARTIAL_FILE_NAME.test(entry)) await fsp.rm(path.join(BACKUP_DIR, entry), { force: true });
     }
-    await createBackupFile({ outputPath: partial });
-    // Read it back before it counts as a copy and older ones are removed.
-    await analyzeBackupFile(partial);
+    const { manifest } = await createBackup({ outputPath: partial });
+    // Checked before it counts as a copy and older ones are removed.
+    await verifyCopy(partial, manifest);
     await fsp.chmod(partial, 0o600);
     await fsp.rename(partial, target);
   } catch (error) {
     await fsp.rm(partial, { force: true }).catch(() => {});
     console.error('Scheduled backup failed:', error.message);
-    recordFailure(String(error.message || error.code || 'unknown').slice(0, 300), new Date());
+    recordFailure(String(error.message || error.code || 'unknown').slice(0, 300), error.code || null);
     return false;
   }
   db.prepare("UPDATE backup_schedule SET last_success_at = ?, last_error = NULL, last_error_at = NULL WHERE id = 'default'").run(now.toISOString());
   resolveNotifications(NOTIFICATION_TYPES.BACKUP_FAILED, NOTIFICATION_SUBJECT);
   console.log(`Scheduled backup written: ${name}`);
   try {
-    await removeOldCopies(readRow().copies);
+    await removeOldCopies(name, readRow().copies);
   } catch (error) {
     console.error('Scheduled backup cleanup failed:', error.message);
   }
   return true;
 }
 
-/** Runs the backup if a scheduled time has passed since the last run. Returns null when there is nothing to do. */
-export async function runDueBackup(now = new Date()) {
-  if (running) return null;
-  const row = readRow();
+// Which attempt is due now (1 for a new scheduled time, 2 or more for a retry), or 0.
+function dueAttempt(row, now) {
   const previous = getScheduleSlots(settingsOf(row), now, getAppTimeZone())?.previous;
-  if (!previous) return null;
-  const since = [row.last_started_at, row.updated_at].filter(Boolean).map((value) => new Date(value).getTime());
-  if (previous.getTime() <= Math.max(0, ...since)) return null;
-  running = runBackup(now);
+  if (!previous) return 0;
+  // Times after now come from a clock that has since been corrected: following them
+  // would stop the backups until that date.
+  const past = (value) => {
+    const time = value ? new Date(value).getTime() : 0;
+    return time <= now.getTime() ? time : 0;
+  };
+  const started = past(row.last_started_at);
+  if (previous.getTime() > Math.max(started, past(row.updated_at))) return 1;
+  const succeeded = row.last_success_at && row.last_success_at >= row.last_started_at;
+  if (started && !succeeded && row.attempts < MAX_ATTEMPTS && now.getTime() - started >= RETRY_AFTER_MS) return row.attempts + 1;
+  return 0;
+}
+
+/** Runs the backup if one is due. Returns null when there is nothing to do. */
+export async function runDueBackup(now = new Date(), { createBackup = createBackupFile } = {}) {
+  if (running || paused) return null;
+  const attempt = dueAttempt(readRow(), now);
+  if (!attempt) return null;
+  running = runBackup(now, attempt, createBackup);
   try {
     return await running;
   } finally {
     running = null;
+  }
+}
+
+/** Runs fn (a restore) with no scheduled backup in progress, so a copy never mixes old and new data. */
+export async function withScheduledBackupsPaused(fn) {
+  paused += 1;
+  try {
+    await running?.catch(() => {});
+    return await fn();
+  } finally {
+    paused -= 1;
   }
 }
 
@@ -209,7 +250,9 @@ export function startBackupScheduler() {
   const row = readRow();
   const finished = [row.last_success_at, row.last_error_at].filter(Boolean).sort().at(-1) || '';
   if (row.last_started_at && row.last_started_at > finished) {
-    recordFailure('Frontdoor was stopped while the backup was running', new Date());
+    // Not retried: if the backup itself takes the process down, retrying would loop.
+    db.prepare("UPDATE backup_schedule SET attempts = ? WHERE id = 'default'").run(MAX_ATTEMPTS);
+    recordFailure('Frontdoor was stopped while the backup was running', 'interrupted');
   }
   const check = () => runDueBackup().catch((error) => console.error('Backup schedule check failed:', error.message));
   void check();
