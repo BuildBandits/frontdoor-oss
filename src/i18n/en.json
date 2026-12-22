@@ -1880,7 +1880,7 @@
       },
       "backup_failed": {
         "title": "Scheduled backup failed",
-        "body": "The last scheduled backup was not created. The previous copies are still there. An owner can see the details on the backup page."
+        "body": "The last scheduled backup was not created. The previous copies are still there."
       },
       "user_first_sign_in": {
         "title": "First sign-in",

@@ -14,7 +14,7 @@ const SEVERITY_STYLES = {
 };
 
 // Text and target page of a notification, from its type and payload.
-function describeNotification(notification, n, isOwner) {
+function describeNotification(notification, n) {
   const payload = notification.payload || {};
   const name = payload.displayName || payload.email || payload.groupName || '';
   switch (notification.type) {
@@ -47,9 +47,8 @@ function describeNotification(notification, n, isOwner) {
       return {
         title: n.types[notification.type].title,
         body: n.types[notification.type].body,
-        detail: payload.code || null,
-        // The backup page is for owners only.
-        to: isOwner ? { pathname: '/admin/backup' } : null,
+        detail: payload.message || null,
+        to: { pathname: '/admin/backup' },
       };
     case 'entra_group_deleted':
       return {
@@ -67,7 +66,7 @@ function describeNotification(notification, n, isOwner) {
   }
 }
 
-export default function NotificationBell({ ui, canResolve, isOwner, timeZone, language }) {
+export default function NotificationBell({ ui, canResolve, timeZone, language }) {
   const n = ui.notifications;
   const navigate = useNavigate();
   const location = useLocation();
@@ -150,7 +149,7 @@ export default function NotificationBell({ ui, canResolve, isOwner, timeZone, la
   const resolvedNotifications = notifications.filter((item) => item.resolved_at);
 
   const renderNotification = (notification) => {
-    const { title, body, detail, to } = describeNotification(notification, n, isOwner);
+    const { title, body, detail, to } = describeNotification(notification, n);
     const resolved = Boolean(notification.resolved_at);
     const severity = SEVERITY_STYLES[notification.severity] || SEVERITY_STYLES.warning;
     const Icon = resolved ? CheckCircle2 : severity.icon;

@@ -15,6 +15,14 @@ export const NOTIFICATION_TYPES = Object.freeze({
   USER_FIRST_SIGN_IN: 'user_first_sign_in',
 });
 
+// About settings only owners can see and change: other admins could not act on them.
+const OWNER_TYPES = [NOTIFICATION_TYPES.BACKUP_FAILED, NOTIFICATION_TYPES.BACKUP_CLEANUP_FAILED];
+// SQL condition on `notifications`; takes the user's id as its only parameter.
+const VISIBLE_TO_USER = `(
+  notifications.type NOT IN (${OWNER_TYPES.map((type) => `'${type}'`).join(', ')})
+  OR EXISTS (SELECT 1 FROM users WHERE users.id = ? AND users.role = 'owner')
+)`;
+
 const KNOWN_TYPES = new Set(Object.values(NOTIFICATION_TYPES));
 const SEVERITIES = new Set(['info', 'warning', 'critical']);
 const DEFAULT_RETENTION_DAYS = 30;
@@ -59,8 +67,8 @@ export function resolveNotifications(type, subjectKey, resolvedBy = null) {
 export function resolveNotificationById(id, resolvedBy) {
   return db.prepare(`
     UPDATE notifications SET resolved_at = datetime('now'), resolved_by = ?, updated_at = datetime('now')
-    WHERE id = ? AND resolved_at IS NULL
-  `).run(resolvedBy, id).changes;
+    WHERE id = ? AND resolved_at IS NULL AND ${VISIBLE_TO_USER}
+  `).run(resolvedBy, id, resolvedBy).changes;
 }
 
 export function getOpenNotification(type, subjectKey) {
@@ -74,22 +82,22 @@ export function getOpenNotification(type, subjectKey) {
  */
 export function listNotifications(userId, { includeResolved = false, resolvedWithinDays = RECENTLY_RESOLVED_DAYS } = {}) {
   return db.prepare(`
-    SELECT n.id, n.type, n.severity, n.subject_key, n.payload, n.created_at, n.updated_at, n.resolved_at, n.resolved_by,
+    SELECT notifications.id, type, severity, subject_key, payload, created_at, updated_at, resolved_at, resolved_by,
       CASE WHEN r.user_id IS NULL THEN 0 ELSE 1 END AS is_read
-    FROM notifications n
-    LEFT JOIN notification_reads r ON r.notification_id = n.id AND r.user_id = ?
-    WHERE n.resolved_at IS NULL OR (? = 1 AND datetime(n.resolved_at) >= datetime('now', ?))
-    ORDER BY n.resolved_at IS NOT NULL, COALESCE(n.resolved_at, n.updated_at) DESC
+    FROM notifications
+    LEFT JOIN notification_reads r ON r.notification_id = notifications.id AND r.user_id = ?
+    WHERE (resolved_at IS NULL OR (? = 1 AND datetime(resolved_at) >= datetime('now', ?))) AND ${VISIBLE_TO_USER}
+    ORDER BY resolved_at IS NOT NULL, COALESCE(resolved_at, updated_at) DESC
     LIMIT ${LIST_LIMIT}
-  `).all(userId, includeResolved ? 1 : 0, `-${resolvedWithinDays} days`).map((row) => ({ ...row, is_read: Boolean(row.is_read), payload: parsePayload(row.payload) }));
+  `).all(userId, includeResolved ? 1 : 0, `-${resolvedWithinDays} days`, userId).map((row) => ({ ...row, is_read: Boolean(row.is_read), payload: parsePayload(row.payload) }));
 }
 
 export function countUnreadNotifications(userId) {
   return db.prepare(`
-    SELECT COUNT(*) AS count FROM notifications n
-    WHERE n.resolved_at IS NULL
-      AND NOT EXISTS (SELECT 1 FROM notification_reads r WHERE r.notification_id = n.id AND r.user_id = ?)
-  `).get(userId).count;
+    SELECT COUNT(*) AS count FROM notifications
+    WHERE resolved_at IS NULL AND ${VISIBLE_TO_USER}
+      AND NOT EXISTS (SELECT 1 FROM notification_reads r WHERE r.notification_id = notifications.id AND r.user_id = ?)
+  `).get(userId, userId).count;
 }
 
 /** Marks the given open notifications (or all of them) as read for one admin. */
@@ -97,8 +105,8 @@ export function markNotificationsRead(userId, ids = null) {
   const targets = Array.isArray(ids)
     ? ids.filter((id) => typeof id === 'string')
     : db.prepare('SELECT id FROM notifications WHERE resolved_at IS NULL').all().map((row) => row.id);
-  const insert = db.prepare('INSERT OR IGNORE INTO notification_reads (notification_id, user_id) SELECT id, ? FROM notifications WHERE id = ?');
-  return db.transaction(() => targets.reduce((count, id) => count + insert.run(userId, id).changes, 0))();
+  const insert = db.prepare(`INSERT OR IGNORE INTO notification_reads (notification_id, user_id) SELECT id, ? FROM notifications WHERE id = ? AND ${VISIBLE_TO_USER}`);
+  return db.transaction(() => targets.reduce((count, id) => count + insert.run(userId, id, userId).changes, 0))();
 }
 
 export function purgeResolvedNotifications(days = Number.parseInt(process.env.NOTIFICATION_RETENTION_DAYS || '', 10)) {

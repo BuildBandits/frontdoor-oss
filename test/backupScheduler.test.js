@@ -12,7 +12,7 @@ process.env.JWT_SECRET = 'backup-scheduler-test-secret-0123456789';
 const { default: db } = await import('../server/db.js');
 const { createApp } = await import('../server/app.js');
 const { analyzeBackupFile, createBackupFile, restoreBackupFile } = await import('../server/services/backup.js');
-const { getOpenNotification } = await import('../server/services/notifications.js');
+const { getOpenNotification, raiseNotification } = await import('../server/services/notifications.js');
 const {
   BACKUP_DIR, getBackupSchedule, getScheduleSlots, listScheduledBackups, runDueBackup, startBackupScheduler, updateBackupSchedule,
   withScheduledBackupsPaused,
@@ -42,7 +42,7 @@ function request(pathname, { userId = 'owner', body, ...options } = {}) {
 }
 
 before(async () => {
-  for (const role of ['owner', 'admin']) {
+  for (const role of ['owner', 'admin', 'admin_readonly']) {
     db.prepare('INSERT INTO users (id, email, display_name, role, is_active) VALUES (?, ?, ?, ?, 1)').run(role, `${role}@contoso.com`, role, role);
   }
   server = createApp().listen(0);
@@ -120,7 +120,7 @@ test('a failure keeps the copies, notifies, and is cleared by the next success',
   fs.mkdirSync(path.join(blocker, 'x'), { recursive: true });
   assert.equal(await runDueBackup(at('2026-03-12T02:00:00Z')), false);
   assert.deepEqual(await names(), copies);
-  assert.deepEqual(Object.keys(openFailure().payload), ['code'], 'no server paths for admins who are not owners');
+  assert.ok(openFailure().payload.message);
   const failed = await getBackupSchedule();
   assert.ok(failed.lastError);
   assert.equal(failed.lastSuccessAt, '2026-03-11T02:00:00.000Z');
@@ -161,7 +161,7 @@ test('a copy that cannot be read back, or misses rows, does not replace the othe
   };
   assert.equal(await runDueBackup(at('2026-03-12T02:00:00Z'), { createBackup: damaged }), false);
   assert.equal(await runDueBackup(at('2026-03-13T02:00:00Z'), { createBackup: incomplete }), false);
-  assert.equal(openFailure().payload.code, 'backup_incomplete');
+  assert.match(openFailure().payload.message, /all the exported rows/);
   assert.deepEqual(await names(), copies);
   assert.deepEqual(fs.readdirSync(BACKUP_DIR), copies);
 });
@@ -184,7 +184,7 @@ test('old copies that cannot be removed raise a notification until a cleanup wor
     return remove(target, options);
   });
   assert.equal(await runDueBackup(at('2026-03-12T02:00:00Z')), true);
-  assert.deepEqual(openCleanup().payload, { code: 'EACCES' });
+  assert.match(openCleanup().payload.message, /EACCES/);
   assert.equal(openFailure(), null);
   assert.equal((await names()).length, 2);
 
@@ -208,7 +208,7 @@ test('a run cut off by a restart is reported at startup', () => {
   updateBackupSchedule(DAILY, 'owner');
   db.prepare("UPDATE backup_schedule SET last_started_at = '2026-03-11T02:00:00.000Z', last_success_at = '2026-03-10T02:00:00.000Z'").run();
   clearInterval(startBackupScheduler());
-  assert.equal(openFailure().payload.code, 'interrupted');
+  assert.match(openFailure().payload.message, /stopped while the backup was running/);
   assert.equal(readAttempts(), 3, 'not retried before the next scheduled time');
 });
 
@@ -238,6 +238,29 @@ test('the API is for owners only, validates settings and logs changes', async ()
   const audit = db.prepare("SELECT details FROM rbac_audit_logs WHERE target_id = 'backup-schedule'").all();
   assert.equal(audit.length, 1);
   assert.deepEqual(JSON.parse(audit[0].details).changes.map((change) => change.field), ['frequency', 'copies']);
+});
+
+test('backup notifications are only for owners', async () => {
+  const backupIds = ['backup_failed', 'backup_cleanup_failed'].map((type) => raiseNotification({ type, subjectKey: 'scheduled', payload: { message: 'x' } }));
+  raiseNotification({ type: 'entra_sync_failed', subjectKey: 'force-sync' });
+  const list = async (userId) => (await request('/api/notifications?include_resolved=1', { userId })).json();
+  const post = (pathname, userId) => request(`/api/notifications/${pathname}`, { method: 'POST', body: { ids: backupIds }, userId });
+
+  for (const userId of ['admin', 'admin_readonly']) {
+    const seen = await list(userId);
+    assert.deepEqual(seen.notifications.map((item) => item.type), ['entra_sync_failed'], userId);
+    assert.equal(seen.unreadCount, 1, userId);
+    assert.equal((await (await post('read', userId)).json()).marked, 0, userId);
+  }
+  assert.equal((await post(`${backupIds[0]}/resolve`, 'admin')).status, 404);
+  assert.ok(openFailure());
+
+  const seen = await list('owner');
+  assert.equal(seen.notifications.length, 3);
+  assert.equal(seen.unreadCount, 3);
+  assert.equal((await post(`${backupIds[0]}/resolve`, 'owner')).status, 200);
+  assert.equal(openFailure(), null);
+  assert.deepEqual((await list('admin')).notifications.map((item) => item.type), ['entra_sync_failed'], 'also once resolved');
 });
 
 test('only stored copies can be downloaded, by owners', async () => {

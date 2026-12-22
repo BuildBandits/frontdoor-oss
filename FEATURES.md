@@ -143,7 +143,7 @@ The `/admin/customization` page covers:
 - `/admin/backup` produces a streamed `.tar.gz` archive (optionally encrypted, `.tar.gz.enc`) with the database rows and schema, app icons, the branding logo, the avatar cache and plugin files, plus the Frontdoor version and commit; the export reads one consistent snapshot without blocking writes.
 - **Streaming export** via Server-Sent Events: per-stage progress (database → icons → branding → avatars) with completion checkmarks and download link.
 - **Check before restore** describes an archive without changing anything; **restore** is atomic and version-aware, with a destructive-action confirmation. Older `.json.gz` backups can still be checked and restored.
-- **Scheduled backups** — daily or weekly at a chosen time, keeping the latest copies in the data volume (`/data/backups`, or `BACKUP_DIR`), with last success, last error and next run on the page and a notification on failure. The copies are not encrypted: copy them off the host with your own tools.
+- **Scheduled backups** — daily or weekly at a chosen time, keeping the latest copies in the data volume (`/data/backups`, or `BACKUP_DIR`), with last success, last error and next run on the page and a notification for owners on failure. The copies are not encrypted: copy them off the host with your own tools.
 - Raw database export (`.db`) under *Advanced options*, and `npm run backup:rehearse` to rehearse an upgrade on a copy.
 
 ## Bulk App API

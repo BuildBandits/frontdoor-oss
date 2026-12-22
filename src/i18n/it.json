@@ -1880,7 +1880,7 @@
       },
       "backup_failed": {
         "title": "Backup automatico non riuscito",
-        "body": "L'ultimo backup automatico non è stato creato. Le copie precedenti sono ancora disponibili. Un owner può vedere i dettagli nella pagina dei backup."
+        "body": "L'ultimo backup automatico non è stato creato. Le copie precedenti sono ancora disponibili."
       },
       "user_first_sign_in": {
         "title": "Primo accesso",

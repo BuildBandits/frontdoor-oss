@@ -400,7 +400,7 @@ export default function Layout({ children }) {
             </Link>
 
             <div className="flex items-center gap-2 md:hidden">
-              {canUseAdminPages && <NotificationBell ui={ui} canResolve={isAdminEditor} isOwner={isOwner} timeZone={effectiveTimeZone} language={effectiveLanguage} />}
+              {canUseAdminPages && <NotificationBell ui={ui} canResolve={isAdminEditor} timeZone={effectiveTimeZone} language={effectiveLanguage} />}
               <button
                 type="button"
                 onClick={() => setMobileMenuOpen((value) => !value)}
@@ -458,7 +458,7 @@ export default function Layout({ children }) {
 
               <PluginSurface surface={PLUGIN_SURFACES.LAYOUT_NAV_DESKTOP} variant="nav" />
 
-              {canUseAdminPages && <NotificationBell ui={ui} canResolve={isAdminEditor} isOwner={isOwner} timeZone={effectiveTimeZone} language={effectiveLanguage} />}
+              {canUseAdminPages && <NotificationBell ui={ui} canResolve={isAdminEditor} timeZone={effectiveTimeZone} language={effectiveLanguage} />}
 
               <div ref={accountMenuRef} className="relative ml-3 pl-3 border-l border-gray-100 dark:border-gray-800">
                 <button

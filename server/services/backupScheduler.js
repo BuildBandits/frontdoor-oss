@@ -145,14 +145,13 @@ export function updateBackupSchedule(input, actorId, now = new Date()) {
   logRbacAudit(actorId, 'update', 'branding', 'backup-schedule', { changes });
 }
 
-// The full message is for the owners' page; notifications reach every admin and carry only a code.
-function recordFailure(message, code) {
+function recordFailure(message) {
   db.prepare("UPDATE backup_schedule SET last_error = ?, last_error_at = ? WHERE id = 'default'").run(message, new Date().toISOString());
   raiseNotification({
     type: NOTIFICATION_TYPES.BACKUP_FAILED,
     subjectKey: NOTIFICATION_SUBJECT,
     severity: 'critical',
-    payload: { code },
+    payload: { message },
   });
 }
 
@@ -193,7 +192,7 @@ async function runBackup(now, attempt, createBackup) {
   } catch (error) {
     await fsp.rm(partial, { force: true }).catch(() => {});
     console.error('Scheduled backup failed:', error.message);
-    recordFailure(String(error.message || error.code || 'unknown').slice(0, 300), error.code || null);
+    recordFailure(String(error.message || error.code || 'unknown').slice(0, 300));
     return false;
   }
   db.prepare("UPDATE backup_schedule SET last_success_at = ?, last_error = NULL, last_error_at = NULL WHERE id = 'default'").run(now.toISOString());
@@ -209,7 +208,7 @@ async function runBackup(now, attempt, createBackup) {
       type: NOTIFICATION_TYPES.BACKUP_CLEANUP_FAILED,
       subjectKey: NOTIFICATION_SUBJECT,
       severity: 'warning',
-      payload: { code: error.code || null },
+      payload: { message: String(error.message || error.code || 'unknown').slice(0, 300) },
     });
   }
   return true;
@@ -263,7 +262,7 @@ export function startBackupScheduler() {
   if (row.last_started_at && row.last_started_at > finished) {
     // Not retried: if the backup itself takes the process down, retrying would loop.
     db.prepare("UPDATE backup_schedule SET attempts = ? WHERE id = 'default'").run(MAX_ATTEMPTS);
-    recordFailure('Frontdoor was stopped while the backup was running', 'interrupted');
+    recordFailure('Frontdoor was stopped while the backup was running');
   }
   const check = () => runDueBackup().catch((error) => console.error('Backup schedule check failed:', error.message));
   void check();
