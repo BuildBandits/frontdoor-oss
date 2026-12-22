@@ -474,8 +474,9 @@ export default function Admin() {
         if (!includeDefaultGroup) {
           openGroupAssignmentModal({
             ...res.data?.app,
-            defaultIncluded: false,
-          }, clonedGroupIds, false, true);
+            // Created with no groups: the cloned ones are only a suggestion until saved.
+            groupIds: [],
+          }, clonedGroupIds, true);
         }
       } else {
         await api.put(`/apps/${editing.id}`, {
@@ -500,7 +501,6 @@ export default function Admin() {
           openGroupAssignmentModal(
             savedApp,
             savedApp.groupIds,
-            savedApp.groupIds.includes(DEFAULT_GROUP_ID),
             true
           );
         } else {
@@ -649,9 +649,9 @@ export default function Admin() {
     }
   }, [showOnlyOrphanApps, orphanApps.length]);
 
-  const openGroupAssignmentModal = (app, selectedIds = [], defaultIncluded = false, allowNoChanges = false) => {
+  const openGroupAssignmentModal = (app, selectedIds = [], allowNoChanges = false) => {
     const normalizedSelectedIds = [...new Set(selectedIds.filter(Boolean))];
-    setPendingGroupAssignApp({ ...app, defaultIncluded });
+    setPendingGroupAssignApp(app);
     setGroupAssignSelection(normalizedSelectedIds);
     setGroupAssignInitialSelection(normalizedSelectedIds);
     setGroupAssignSearch('');
@@ -661,8 +661,7 @@ export default function Admin() {
   // Quick action: groups of one app, without leaving the page. Saving needs a change here,
   // unlike the step that follows creating or saving an app.
   const manageAppGroups = (app) => {
-    const groupIds = Array.isArray(app.groupIds) ? app.groupIds : [];
-    openGroupAssignmentModal(app, groupIds, groupIds.includes(DEFAULT_GROUP_ID));
+    openGroupAssignmentModal(app, Array.isArray(app.groupIds) ? app.groupIds : []);
   };
 
   const closeGroupAssignmentModal = () => {
@@ -690,7 +689,12 @@ export default function Admin() {
 
     setAssigningGroups(true);
     try {
-      const res = await api.post(`/apps/${pendingGroupAssignApp.id}/groups`, { groupIds: groupAssignSelection });
+      // Only the differences, so groups assigned elsewhere since the list was loaded are kept.
+      const assignedIds = pendingGroupAssignApp.groupIds || [];
+      const res = await api.post(`/apps/${pendingGroupAssignApp.id}/groups`, {
+        addGroupIds: groupAssignSelection.filter((groupId) => !assignedIds.includes(groupId)),
+        removeGroupIds: assignedIds.filter((groupId) => !groupAssignSelection.includes(groupId)),
+      });
       loadApps();
       closeGroupAssignmentModal();
       pushNotice(
