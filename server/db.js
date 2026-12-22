@@ -678,13 +678,16 @@ if (memberResult.changes > 0) console.log(`RBAC: added ${memberResult.changes} u
  * stays readable after those entities are renamed or deleted. Rows written while an
  * admin acts as a user carry that impersonation session's id.
  */
+// Returns whether the row was written; most callers carry on without it.
 function logRbacAudit(actorId, action, targetType, targetId, details = null, impersonationSessionId = null) {
   try {
     const payload = withAuditRefs(db, { action, targetType, targetId, details });
     db.prepare('INSERT INTO rbac_audit_logs (actor_id, action, target_type, target_id, details, impersonation_session_id) VALUES (?, ?, ?, ?, ?, ?)')
       .run(actorId, action, targetType, targetId, payload ? JSON.stringify(payload) : null, impersonationSessionId);
+    return true;
   } catch (e) {
     console.error('RBAC audit log write failed:', e.message);
+    return false;
   }
 }
 

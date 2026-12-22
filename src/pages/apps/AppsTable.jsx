@@ -31,8 +31,8 @@ export default function AppsTable({
   t,
   handleToggle,
   canEdit,
-  jumpToGroupsForApp,
   openEdit,
+  manageAppGroups,
   duplicateApp,
   cloning,
   handleDelete,
@@ -213,14 +213,6 @@ export default function AppsTable({
       cell: (app) => (
         <div className="flex items-center justify-center gap-1">
           <button
-            onClick={() => jumpToGroupsForApp(app)}
-            className="p-2 text-gray-400 dark:text-gray-500 hover:text-violet-600 hover:bg-violet-50 rounded-lg transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
-            title={a.goToGroupsSearch}
-            aria-label={a.goToGroupsSearch}
-          >
-            <Users className="w-4 h-4" />
-          </button>
-          <button
             onClick={() => openEdit(app)}
             disabled={!canEdit}
             title={a.editApp}
@@ -228,6 +220,15 @@ export default function AppsTable({
             className="p-2 text-gray-400 dark:text-gray-500 hover:text-dark dark:hover:text-white hover:bg-gray-100 dark:hover:bg-gray-800 rounded-lg transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
           >
             <Pencil className="w-4 h-4" />
+          </button>
+          <button
+            onClick={() => manageAppGroups(app)}
+            disabled={!canEdit}
+            className="p-2 text-gray-400 dark:text-gray-500 hover:text-violet-600 hover:bg-violet-50 rounded-lg transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+            title={a.manageGroups}
+            aria-label={`${a.manageGroups}: ${app.name}`}
+          >
+            <Users className="w-4 h-4" />
           </button>
           <button
             onClick={() => duplicateApp(app)}
