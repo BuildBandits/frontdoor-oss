@@ -6,6 +6,10 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 
 ## [Unreleased]
 
+### Added
+
+- **Scheduled backups**: *Customize → Maintenance → Backup* can create a backup every day or every week, at a chosen time in the application time zone, and keep the latest 1 to 90 copies. Off by default. The files have the same format as a manual backup and are stored in `backups` next to the database (`/data/backups` in Docker, or `BACKUP_DIR`). Each copy is read back before older ones are removed. The page shows the last successful backup, the last error, the next one and the stored copies, which can be downloaded; a failure raises an admin notification that closes with the next successful backup. A backup missed while Frontdoor was stopped runs at startup. Restoring a backup does not change the schedule. ([#227](https://github.com/BuildBandits/frontdoor-oss/issues/227))
+
 ### Changed
 
 - **New-release badge**: the footer badge now reads "Update available"; the version number is in its tooltip and in the banner under the top bar, which is unchanged.

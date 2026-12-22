@@ -213,6 +213,21 @@ db.exec(`
     updated_at TEXT DEFAULT (datetime('now'))
   );
 
+  -- Scheduled backups: settings and state of this installation
+  -- (one row, written when the settings are first saved; never in archives).
+  CREATE TABLE IF NOT EXISTS backup_schedule (
+    id TEXT PRIMARY KEY CHECK(id = 'default'),
+    frequency TEXT NOT NULL CHECK(frequency IN ('off', 'daily', 'weekly')),
+    weekday INTEGER NOT NULL,
+    time_of_day TEXT NOT NULL,
+    copies INTEGER NOT NULL,
+    updated_at TEXT,
+    last_started_at TEXT,
+    last_success_at TEXT,
+    last_error_at TEXT,
+    last_error TEXT
+  );
+
   -- Admin notification center: one open notification per (type, subject_key).
   CREATE TABLE IF NOT EXISTS notifications (
     id TEXT PRIMARY KEY,

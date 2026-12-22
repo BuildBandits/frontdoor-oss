@@ -16,6 +16,7 @@ import {
   writeDatabaseFile,
 } from '../services/backup.js';
 import { getBackupExportJob, getBackupExportJobArchive, startBackupExportJob, subscribeBackupExportJob } from '../services/backupJobs.js';
+import { findScheduledBackup, getBackupSchedule, updateBackupSchedule } from '../services/backupScheduler.js';
 import { respondWithError, UserFacingError } from '../services/errors.js';
 
 const router = express.Router();
@@ -217,6 +218,27 @@ router.get('/export-jobs/:jobId/file', authenticate, isOwner, async (req, res) =
     fileName: job.fileName,
     headers: summaryHeaders(job.version, job.summary),
   });
+});
+
+// Scheduled backups: settings, state and stored copies.
+router.get('/schedule', authenticate, isOwner, async (req, res) => {
+  res.json(await getBackupSchedule());
+});
+
+router.put('/schedule', authenticate, isOwner, async (req, res) => {
+  try {
+    updateBackupSchedule(req.body, req.user.id);
+    res.json(await getBackupSchedule());
+  } catch (error) {
+    if (!error?.expose) console.error('Backup schedule update failed:', error.message);
+    respondWithError(res, error, { status: 500, code: 'failed_to_update_backup_schedule' });
+  }
+});
+
+router.get('/scheduled/:name', authenticate, isOwner, async (req, res) => {
+  const filePath = await findScheduledBackup(req.params.name).catch(() => null);
+  if (!filePath) return res.status(404).json({ error: 'Backup not found', code: 'scheduled_backup_not_found' });
+  return sendFile(res, filePath, { contentType: 'application/gzip', fileName: req.params.name });
 });
 
 // Archives are uploaded as raw bytes with a binary content type. Text, form and

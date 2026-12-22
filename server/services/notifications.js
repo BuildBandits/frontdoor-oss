@@ -7,6 +7,7 @@ import db from '../db.js';
 // when the condition is gone.
 
 export const NOTIFICATION_TYPES = Object.freeze({
+  BACKUP_FAILED: 'backup_failed',
   ENTRA_GROUP_DELETED: 'entra_group_deleted',
   ENTRA_SYNC_FAILED: 'entra_sync_failed',
   USER_DEACTIVATED_ENTRA: 'user_deactivated_entra',

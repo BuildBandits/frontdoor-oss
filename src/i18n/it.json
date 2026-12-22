@@ -740,6 +740,30 @@
       "pageSummary": "Pagina {page} di {pages} · {total} eventi totali"
     },
     "backup": {
+      "scheduleTitle": "Backup automatici",
+      "scheduleHelp": "Frontdoor crea il backup da solo e conserva le ultime copie in {directory}. Il file è uguale a quello del backup manuale, quindi puoi verificarlo e ripristinarlo da questa pagina.",
+      "schedulePrivacy": "Queste copie non sono cifrate e restano sullo stesso disco del database: copia la cartella su un'altra macchina per essere al sicuro se il disco si guasta.",
+      "scheduleFrequency": "Frequenza",
+      "scheduleOff": "Disattivati",
+      "scheduleDaily": "Ogni giorno",
+      "scheduleWeekly": "Ogni settimana",
+      "scheduleWeekday": "Giorno",
+      "scheduleTime": "Ora ({timeZone})",
+      "scheduleCopies": "Copie da conservare",
+      "scheduleSave": "Salva pianificazione",
+      "scheduleSaved": "Pianificazione dei backup salvata.",
+      "scheduleLoadFailed": "Impossibile caricare la pianificazione dei backup.",
+      "scheduleSaveFailed": "Impossibile salvare la pianificazione dei backup.",
+      "scheduleLastSuccess": "Ultimo backup riuscito",
+      "scheduleNever": "Mai",
+      "scheduleNextRun": "Prossimo backup",
+      "scheduleNotPlanned": "Non pianificato",
+      "scheduleRunning": "Backup in corso",
+      "scheduleLastError": "Ultimo errore",
+      "scheduleFolderError": "La cartella dei backup non è leggibile ({code}).",
+      "scheduleFiles": "Copie conservate",
+      "scheduleNoFiles": "Nessun backup automatico finora.",
+      "scheduleDownload": "Scarica",
       "pageTitle": "Backup e ripristino",
       "subtitle": "Esporta uno snapshot portabile di Frontdoor e ripristinalo in un'altra installazione senza toccare Docker o la configurazione dei volumi.",
       "exportTitle": "Crea un backup",
@@ -1466,7 +1490,8 @@
           "update": "Ha modificato le impostazioni di personalizzazione",
           "refreshAvatars": "Ha svuotato la cache degli avatar",
           "refreshAppIcons": "Ha ripulito la cache delle icone delle app",
-          "compactDatabase": "Ha compattato il database"
+          "compactDatabase": "Ha compattato il database",
+          "updateBackupSchedule": "Modificata la pianificazione dei backup"
         },
         "plugin": {
           "approve": "Ha approvato il plugin {target}",
@@ -1512,6 +1537,10 @@
         "appId": "App",
         "groupIds": "Gruppi",
         "childGroupIds": "Gruppi collegati",
+        "frequency": "Frequenza",
+        "weekday": "Giorno della settimana",
+        "time": "Ora",
+        "copies": "Copie da conservare",
         "childGroupId": "Gruppo collegato",
         "entraGroupIds": "Gruppi Entra",
         "entraGroupId": "Gruppo Entra",
@@ -1569,6 +1598,20 @@
         "path": "Percorso"
       },
       "values": {
+        "frequency": {
+          "off": "disattivati",
+          "daily": "ogni giorno",
+          "weekly": "ogni settimana"
+        },
+        "weekday": {
+          "0": "domenica",
+          "1": "lunedì",
+          "2": "martedì",
+          "3": "mercoledì",
+          "4": "giovedì",
+          "5": "venerdì",
+          "6": "sabato"
+        },
         "role": {
           "owner": "Owner",
           "admin": "Admin",
@@ -1681,6 +1724,12 @@
     "failed_to_create_app": "Impossibile creare l'app.",
     "failed_to_create_backup": "Impossibile creare il backup.",
     "failed_to_create_plugin": "Impossibile creare il plugin.",
+    "backup_schedule_copies_invalid": "Conserva da 1 a 90 copie.",
+    "backup_schedule_frequency_invalid": "Scegli una frequenza di backup valida.",
+    "backup_schedule_time_invalid": "Inserisci un'ora valida.",
+    "backup_schedule_weekday_invalid": "Scegli un giorno della settimana valido.",
+    "failed_to_update_backup_schedule": "Impossibile salvare la pianificazione dei backup.",
+    "scheduled_backup_not_found": "Questo backup non è più sul server.",
     "failed_to_export_database": "Impossibile esportare il database.",
     "failed_to_import_entra_groups": "Impossibile importare i gruppi Entra.",
     "failed_to_import_plugin": "Impossibile importare il plugin.",
@@ -1822,6 +1871,10 @@
       "user_deactivated_entra": {
         "title": "Utente disattivato: non è più in Microsoft Entra",
         "body": "{name} ({email}) è stato disattivato dalla sincronizzazione. Riattiva o elimina l'account."
+      },
+      "backup_failed": {
+        "title": "Backup automatico non riuscito",
+        "body": "L'ultimo backup automatico non è stato creato. Le copie precedenti sono ancora disponibili."
       },
       "user_first_sign_in": {
         "title": "Primo accesso",

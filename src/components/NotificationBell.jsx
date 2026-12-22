@@ -42,6 +42,13 @@ function describeNotification(notification, n) {
         to: { pathname: '/admin/groups' },
       };
     }
+    case 'backup_failed':
+      return {
+        title: n.types.backup_failed.title,
+        body: n.types.backup_failed.body,
+        detail: payload.message || null,
+        to: { pathname: '/admin/backup' },
+      };
     case 'entra_group_deleted':
       return {
         title: n.types.entra_group_deleted.title,

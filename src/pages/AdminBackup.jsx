@@ -9,6 +9,7 @@ import { useBrandingLanguage } from '../stores/brandingStore';
 import { getUiStrings, resolveAppLanguage } from '../i18n';
 import { apiErrorMessage } from '../utils/apiErrors';
 import DocsHelpLink from '../components/DocsHelpLink';
+import ScheduledBackups from './backup/ScheduledBackups';
 
 function formatBytes(bytes) {
   if (!Number.isFinite(bytes)) return '-';
@@ -608,6 +609,8 @@ export default function AdminBackup() {
           </button>
         </section>
       </div>
+
+      <ScheduledBackups ui={ui} language={language} pushNotice={pushNotice} formatBytes={formatBytes} />
     </div>
   );
 }

@@ -7,6 +7,7 @@ import { getBrandingSettings } from './services/branding.js';
 import { backfillMediaLibrary } from './services/mediaAssets.js';
 import { purgeResolvedNotifications } from './services/notifications.js';
 import { findLargeAppIcons, LARGE_ICON_THRESHOLD_BYTES } from './services/appIcons.js';
+import { startBackupScheduler } from './services/backupScheduler.js';
 import { sweepExpiredSessions } from './services/impersonation.js';
 
 const PORT = process.env.PORT || 3001;
@@ -125,4 +126,5 @@ createApp().listen(PORT, () => {
   runImpersonationSweep();
   const impersonationSweepTimer = setInterval(runImpersonationSweep, 60 * 1000);
   impersonationSweepTimer.unref?.();
+  startBackupScheduler();
 });
