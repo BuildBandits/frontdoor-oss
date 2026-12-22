@@ -6,6 +6,12 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 
 ## [Unreleased]
 
+## [1.9.0] — 2026-12-22
+
+Frontdoor can now back itself up on a schedule, and deleting a group by mistake is harder to do and easier to undo: the confirmation shows what the deletion affects, the audit log keeps the full content of the group, and the groups of an app are managed without leaving the *Apps* page.
+
+**Upgrading:** pull the new image, no configuration change; the database gets one new table at startup. Scheduled backups are off until an owner turns them on in *Customize → Maintenance → Backup*. The copies are not encrypted and use space on the data volume: copy the folder to another machine with your own tools.
+
 ### Added
 
 - **Scheduled backups**: *Customize → Maintenance → Backup* can create a backup every day or every week, at a chosen time in the application time zone, and keep the latest 1 to 90 copies. Off by default. The files have the same format as a manual backup and are stored in `backups` next to the database (`/data/backups` in Docker, or `BACKUP_DIR`). Each copy is read back before older ones are removed. The page shows the last successful backup, the last error, the next one and the stored copies, which can be downloaded; a failure raises a notification for owners that closes with the next successful backup, and so does a cleanup that cannot remove the old copies. A backup missed while Frontdoor was stopped runs at startup, and a failed one is tried again after an hour, up to three attempts in all. Restoring a backup does not change the schedule; the page says so when it is off. ([#227](https://github.com/BuildBandits/frontdoor-oss/issues/227))
