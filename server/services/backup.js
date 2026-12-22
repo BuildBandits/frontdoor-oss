@@ -74,6 +74,9 @@ function formatBackupFileStamp(iso) {
   return `${pick('year')}-${pick('month')}-${pick('day')}T${pick('hour')}-${pick('minute')}-${pick('second')}`;
 }
 
+// State of this installation, not data: left out of archives and untouched by a restore.
+const LOCAL_TABLES = new Set(['backup_schedule']);
+
 function listTables(dbHandle) {
   return dbHandle.prepare(`
     SELECT name
@@ -81,7 +84,7 @@ function listTables(dbHandle) {
     WHERE type = 'table'
       AND name NOT LIKE 'sqlite_%'
     ORDER BY name
-  `).all().map((row) => row.name);
+  `).all().map((row) => row.name).filter((name) => !LOCAL_TABLES.has(name));
 }
 
 function listTableColumns(dbHandle, tableName) {

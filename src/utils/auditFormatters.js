@@ -184,9 +184,9 @@ export function describeAuditLog(log, { ui, refs = {} } = {}) {
     || null;
   if (log.action === 'move_apps' || log.action === 'copy_apps') hidden.add('sourceGroupId');
 
-  const eventKey = log.target_type === 'branding' && log.action === 'refresh'
-    ? BRANDING_REFRESH_EVENTS[log.target_id]
-    : log.action;
+  let eventKey = log.action;
+  if (log.target_type === 'branding' && log.action === 'refresh') eventKey = BRANDING_REFRESH_EVENTS[log.target_id];
+  if (log.target_type === 'branding' && log.target_id === 'backup-schedule') eventKey = 'updateBackupSchedule';
   const count = countOf() ?? 0;
   const events = t.events?.[log.target_type] || {};
   // `<event>_one` holds the singular wording where the count can be 1.

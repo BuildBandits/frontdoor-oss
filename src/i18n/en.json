@@ -740,6 +740,30 @@
       "pageSummary": "Page {page} of {pages} · {total} total events"
     },
     "backup": {
+      "scheduleTitle": "Scheduled backups",
+      "scheduleHelp": "Frontdoor creates the backup on its own and keeps the latest copies in {directory}. The file is the same as a manual backup, so you can check and restore it from this page.",
+      "schedulePrivacy": "These copies are not encrypted and stay on the same disk as the database: copy the folder to another machine to be covered if the disk fails.",
+      "scheduleFrequency": "Frequency",
+      "scheduleOff": "Off",
+      "scheduleDaily": "Every day",
+      "scheduleWeekly": "Every week",
+      "scheduleWeekday": "Day",
+      "scheduleTime": "Time ({timeZone})",
+      "scheduleCopies": "Copies to keep",
+      "scheduleSave": "Save schedule",
+      "scheduleSaved": "Backup schedule saved.",
+      "scheduleLoadFailed": "Could not load the backup schedule.",
+      "scheduleSaveFailed": "Could not save the backup schedule.",
+      "scheduleLastSuccess": "Last successful backup",
+      "scheduleNever": "Never",
+      "scheduleNextRun": "Next backup",
+      "scheduleNotPlanned": "Not scheduled",
+      "scheduleRunning": "A backup is running",
+      "scheduleLastError": "Last error",
+      "scheduleFolderError": "The backup folder cannot be read ({code}).",
+      "scheduleFiles": "Stored copies",
+      "scheduleNoFiles": "No scheduled backups yet.",
+      "scheduleDownload": "Download",
       "pageTitle": "Backup and restore",
       "subtitle": "Export a portable snapshot of Frontdoor and restore it on another installation without touching Docker or volume configuration.",
       "exportTitle": "Create a backup",
@@ -803,6 +827,7 @@
       "restoreTablesNotInArchive": "Tables not in the backup were left unchanged: {tables}.",
       "restoreVerificationIssues": "The post-restore check found issues ({count} foreign key violation(s)); review the data before relying on it.",
       "restoreReloading": "Reloading…",
+      "restoreScheduleOff": "Scheduled backups are off on this installation: turn them on from this page.",
       "restoreSignInAgain": "Your account is not in the restored data: sign in again.",
       "restoreNewerTitle": "Backup from a newer version",
       "restoreNewerMessage": "This backup was created by Frontdoor {source}, newer than the installed {current}. Restoring it may drop data this version does not know about. Restore anyway?",
@@ -1476,7 +1501,8 @@
           "update": "Updated the customization settings",
           "refreshAvatars": "Cleared the avatar cache",
           "refreshAppIcons": "Cleaned up the app icon cache",
-          "compactDatabase": "Compacted the database"
+          "compactDatabase": "Compacted the database",
+          "updateBackupSchedule": "Changed the backup schedule"
         },
         "plugin": {
           "approve": "Approved the plugin {target}",
@@ -1522,6 +1548,10 @@
         "appId": "App",
         "groupIds": "Groups",
         "childGroupIds": "Linked groups",
+        "frequency": "Frequency",
+        "weekday": "Day of the week",
+        "time": "Time",
+        "copies": "Copies to keep",
         "parentGroupIds": "Included in groups",
         "addedGroupIds": "Added groups",
         "removedGroupIds": "Removed groups",
@@ -1582,6 +1612,20 @@
         "path": "Path"
       },
       "values": {
+        "frequency": {
+          "off": "off",
+          "daily": "every day",
+          "weekly": "every week"
+        },
+        "weekday": {
+          "0": "Sunday",
+          "1": "Monday",
+          "2": "Tuesday",
+          "3": "Wednesday",
+          "4": "Thursday",
+          "5": "Friday",
+          "6": "Saturday"
+        },
         "role": {
           "owner": "Owner",
           "admin": "Admin",
@@ -1694,6 +1738,13 @@
     "failed_to_create_app": "Could not create the app.",
     "failed_to_create_backup": "Could not create the backup.",
     "failed_to_create_plugin": "Could not create the plugin.",
+    "backup_incomplete": "The backup does not contain all the exported data.",
+    "backup_schedule_copies_invalid": "Keep between 1 and 90 copies.",
+    "backup_schedule_frequency_invalid": "Choose a valid backup frequency.",
+    "backup_schedule_time_invalid": "Enter a valid time.",
+    "backup_schedule_weekday_invalid": "Choose a valid day of the week.",
+    "failed_to_update_backup_schedule": "Could not save the backup schedule.",
+    "scheduled_backup_not_found": "This backup is no longer stored on the server.",
     "failed_to_delete_groups": "Could not delete the groups. Nothing was changed.",
     "failed_to_export_database": "Could not export the database.",
     "failed_to_import_entra_groups": "Could not import the Entra groups.",
@@ -1836,6 +1887,14 @@
       "user_deactivated_entra": {
         "title": "User deactivated: no longer in Microsoft Entra",
         "body": "{name} ({email}) was deactivated by the sync. Reactivate or delete the account."
+      },
+      "backup_cleanup_failed": {
+        "title": "Old backups not removed",
+        "body": "The last scheduled backup was created, but older copies could not be removed and keep using disk space."
+      },
+      "backup_failed": {
+        "title": "Scheduled backup failed",
+        "body": "The last scheduled backup was not created. The previous copies are still there."
       },
       "user_first_sign_in": {
         "title": "First sign-in",

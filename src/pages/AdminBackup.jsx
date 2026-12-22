@@ -9,6 +9,7 @@ import { useBrandingLanguage } from '../stores/brandingStore';
 import { getUiStrings, resolveAppLanguage } from '../i18n';
 import { apiErrorMessage } from '../utils/apiErrors';
 import DocsHelpLink from '../components/DocsHelpLink';
+import ScheduledBackups from './backup/ScheduledBackups';
 
 function formatBytes(bytes) {
   if (!Number.isFinite(bytes)) return '-';
@@ -294,6 +295,7 @@ export default function AdminBackup() {
       if ((verification.integrity && verification.integrity !== 'ok') || verification.foreignKeyViolations > 0) {
         lines.push(copy.restoreVerificationIssues.replace('{count}', String(verification.foreignKeyViolations || 0)));
       }
+      if (payload.scheduledBackupsOff) lines.push(copy.restoreScheduleOff);
       lines.push(payload.sessionValid ? copy.restoreReloading : copy.restoreSignInAgain);
       return lines.join(' ');
     };
@@ -608,6 +610,8 @@ export default function AdminBackup() {
           </button>
         </section>
       </div>
+
+      <ScheduledBackups ui={ui} language={language} pushNotice={pushNotice} formatBytes={formatBytes} />
     </div>
   );
 }

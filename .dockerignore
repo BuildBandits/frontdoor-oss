@@ -20,3 +20,5 @@ security
 LICENSE
 node_modules
 test
+# Scheduled backups of a local run (BACKUP_DIR default)
+/backups/

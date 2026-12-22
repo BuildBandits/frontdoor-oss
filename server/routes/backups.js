@@ -16,6 +16,7 @@ import {
   writeDatabaseFile,
 } from '../services/backup.js';
 import { getBackupExportJob, getBackupExportJobArchive, startBackupExportJob, subscribeBackupExportJob } from '../services/backupJobs.js';
+import { findScheduledBackup, getBackupSchedule, updateBackupSchedule, withScheduledBackupsPaused } from '../services/backupScheduler.js';
 import { respondWithError, UserFacingError } from '../services/errors.js';
 
 const router = express.Router();
@@ -219,6 +220,27 @@ router.get('/export-jobs/:jobId/file', authenticate, isOwner, async (req, res) =
   });
 });
 
+// Scheduled backups: settings, state and stored copies.
+router.get('/schedule', authenticate, isOwner, async (req, res) => {
+  res.json(await getBackupSchedule());
+});
+
+router.put('/schedule', authenticate, isOwner, async (req, res) => {
+  try {
+    updateBackupSchedule(req.body, req.user.id);
+    res.json(await getBackupSchedule());
+  } catch (error) {
+    if (!error?.expose) console.error('Backup schedule update failed:', error.message);
+    respondWithError(res, error, { status: 500, code: 'failed_to_update_backup_schedule' });
+  }
+});
+
+router.get('/scheduled/:name', authenticate, isOwner, async (req, res) => {
+  const filePath = await findScheduledBackup(req.params.name).catch(() => null);
+  if (!filePath) return res.status(404).json({ error: 'Backup not found', code: 'scheduled_backup_not_found' });
+  return sendFile(res, filePath, { contentType: 'application/gzip', fileName: req.params.name });
+});
+
 // Archives are uploaded as raw bytes with a binary content type. Text, form and
 // untyped bodies are refused: those are the ones a cross-site page can send
 // without a CORS preflight.
@@ -250,10 +272,12 @@ router.post('/restore', authenticate, isOwner, requireBinaryUpload, async (req, 
   try {
     uploadPath = await receiveUpload(req);
     const allowNewerVersion = req.query.allowNewer === 'true';
-    const result = await restoreBackupFile(uploadPath, { allowNewerVersion, passphrase: readPassphrase(req) });
+    const result = await withScheduledBackupsPaused(() => restoreBackupFile(uploadPath, { allowNewerVersion, passphrase: readPassphrase(req) }));
     // The restored users table may no longer contain the owner who started the restore.
     const sessionValid = Boolean(db.prepare('SELECT 1 FROM users WHERE id = ? AND is_active = 1').get(req.user.id));
-    res.json({ ...result, sessionValid });
+    // Archives do not carry the schedule: after a move to a new server it is off.
+    const { settings } = await getBackupSchedule();
+    res.json({ ...result, sessionValid, scheduledBackupsOff: settings.frequency === 'off' });
   } catch (error) {
     console.error('Backup restore failed:', error.message);
     respondWithError(res, error, { status: 500, code: 'failed_to_restore_backup' });
