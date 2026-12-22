@@ -10,6 +10,8 @@ const ID_KEYS = {
   userIds: 'users',
   groupId: 'groups',
   groupIds: 'groups',
+  addedGroupIds: 'groups',
+  removedGroupIds: 'groups',
   childGroupId: 'groups',
   childGroupIds: 'groups',
   parentGroupIds: 'groups',
