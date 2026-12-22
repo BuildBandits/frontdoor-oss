@@ -1874,6 +1874,10 @@
         "title": "Utente disattivato: non è più in Microsoft Entra",
         "body": "{name} ({email}) è stato disattivato dalla sincronizzazione. Riattiva o elimina l'account."
       },
+      "backup_cleanup_failed": {
+        "title": "Vecchi backup non eliminati",
+        "body": "L'ultimo backup automatico è stato creato, ma le copie più vecchie non sono state eliminate e continuano a occupare spazio su disco."
+      },
       "backup_failed": {
         "title": "Backup automatico non riuscito",
         "body": "L'ultimo backup automatico non è stato creato. Le copie precedenti sono ancora disponibili. Un owner può vedere i dettagli nella pagina dei backup."

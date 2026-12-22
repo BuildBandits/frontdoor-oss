@@ -1874,6 +1874,10 @@
         "title": "User deactivated: no longer in Microsoft Entra",
         "body": "{name} ({email}) was deactivated by the sync. Reactivate or delete the account."
       },
+      "backup_cleanup_failed": {
+        "title": "Old backups not removed",
+        "body": "The last scheduled backup was created, but older copies could not be removed and keep using disk space."
+      },
       "backup_failed": {
         "title": "Scheduled backup failed",
         "body": "The last scheduled backup was not created. The previous copies are still there. An owner can see the details on the backup page."

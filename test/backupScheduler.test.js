@@ -2,6 +2,7 @@
 import test, { after, before, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import fsp from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import jwt from 'jsonwebtoken';
@@ -171,6 +172,26 @@ test('backups go on after a wrong clock is corrected, and the new copy is kept',
   assert.equal(await runDueBackup(at('2026-03-11T02:00:00Z')), true);
   assert.deepEqual(await names(), ['frontdoor-auto-2026-03-11T02-00-00Z.tar.gz']);
   assert.equal(await runDueBackup(at('2026-03-11T02:01:00Z')), null);
+});
+
+test('old copies that cannot be removed raise a notification until a cleanup works', async (t) => {
+  const openCleanup = () => getOpenNotification('backup_cleanup_failed', 'scheduled');
+  updateBackupSchedule({ ...DAILY, copies: 1 }, 'owner', at('2026-03-10T12:00:00Z'));
+  await runDueBackup(at('2026-03-11T02:00:00Z'));
+  const remove = fsp.rm;
+  const blocked = t.mock.method(fsp, 'rm', async (target, options) => {
+    if (String(target).endsWith('2026-03-11T02-00-00Z.tar.gz')) throw Object.assign(new Error(`EACCES: ${target}`), { code: 'EACCES' });
+    return remove(target, options);
+  });
+  assert.equal(await runDueBackup(at('2026-03-12T02:00:00Z')), true);
+  assert.deepEqual(openCleanup().payload, { code: 'EACCES' });
+  assert.equal(openFailure(), null);
+  assert.equal((await names()).length, 2);
+
+  blocked.mock.restore();
+  assert.equal(await runDueBackup(at('2026-03-13T02:00:00Z')), true);
+  assert.equal(openCleanup(), null);
+  assert.deepEqual(await names(), ['frontdoor-auto-2026-03-13T02-00-00Z.tar.gz']);
 });
 
 test('no backup starts during a restore', async () => {

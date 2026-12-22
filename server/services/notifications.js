@@ -8,6 +8,7 @@ import db from '../db.js';
 
 export const NOTIFICATION_TYPES = Object.freeze({
   BACKUP_FAILED: 'backup_failed',
+  BACKUP_CLEANUP_FAILED: 'backup_cleanup_failed',
   ENTRA_GROUP_DELETED: 'entra_group_deleted',
   ENTRA_SYNC_FAILED: 'entra_sync_failed',
   USER_DEACTIVATED_ENTRA: 'user_deactivated_entra',

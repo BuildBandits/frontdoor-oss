@@ -43,9 +43,10 @@ function describeNotification(notification, n, isOwner) {
       };
     }
     case 'backup_failed':
+    case 'backup_cleanup_failed':
       return {
-        title: n.types.backup_failed.title,
-        body: n.types.backup_failed.body,
+        title: n.types[notification.type].title,
+        body: n.types[notification.type].body,
         detail: payload.code || null,
         // The backup page is for owners only.
         to: isOwner ? { pathname: '/admin/backup' } : null,

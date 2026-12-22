@@ -138,7 +138,10 @@ export function updateBackupSchedule(input, actorId, now = new Date()) {
     ON CONFLICT(id) DO UPDATE SET frequency = excluded.frequency, weekday = excluded.weekday,
       time_of_day = excluded.time_of_day, copies = excluded.copies, updated_at = excluded.updated_at
   `).run(frequency, weekday, time, copies, now.toISOString());
-  if (frequency === 'off') resolveNotifications(NOTIFICATION_TYPES.BACKUP_FAILED, NOTIFICATION_SUBJECT, actorId);
+  if (frequency === 'off') {
+    resolveNotifications(NOTIFICATION_TYPES.BACKUP_FAILED, NOTIFICATION_SUBJECT, actorId);
+    resolveNotifications(NOTIFICATION_TYPES.BACKUP_CLEANUP_FAILED, NOTIFICATION_SUBJECT, actorId);
+  }
   logRbacAudit(actorId, 'update', 'branding', 'backup-schedule', { changes });
 }
 
@@ -198,8 +201,16 @@ async function runBackup(now, attempt, createBackup) {
   console.log(`Scheduled backup written: ${name}`);
   try {
     await removeOldCopies(name, readRow().copies);
+    resolveNotifications(NOTIFICATION_TYPES.BACKUP_CLEANUP_FAILED, NOTIFICATION_SUBJECT);
   } catch (error) {
+    // The new copy is fine, but old ones pile up on the disk of the database.
     console.error('Scheduled backup cleanup failed:', error.message);
+    raiseNotification({
+      type: NOTIFICATION_TYPES.BACKUP_CLEANUP_FAILED,
+      subjectKey: NOTIFICATION_SUBJECT,
+      severity: 'warning',
+      payload: { code: error.code || null },
+    });
   }
   return true;
 }
