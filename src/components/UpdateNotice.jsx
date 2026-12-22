@@ -25,11 +25,11 @@ export function UpdateBadge({ ui, update }) {
         href={update.url}
         target="_blank"
         rel="noopener noreferrer"
-        aria-label={tooltip}
+        aria-label={`${ui.layout.updateAvailable}. ${tooltip}`}
         className="inline-flex items-center gap-1 rounded-full border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-xs font-semibold text-emerald-700 transition-colors hover:bg-emerald-100 dark:border-emerald-900/60 dark:bg-emerald-950/30 dark:text-emerald-300 dark:hover:bg-emerald-900/40"
       >
         <ArrowUpCircle className="h-3.5 w-3.5" />
-        {formatMessage(ui.layout.updateAvailable, { version: update.version })}
+        {ui.layout.updateAvailable}
       </a>
     </Tooltip>
   );

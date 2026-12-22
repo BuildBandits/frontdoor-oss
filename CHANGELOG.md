@@ -6,6 +6,14 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 
 ## [Unreleased]
 
+### Changed
+
+- **New-release badge**: the footer badge now reads "Update available"; the version number is in its tooltip and in the banner under the top bar, which is unchanged.
+
+### Removed
+
+- **License text in the footer**: the footer now shows only the product name, the version and, when there is one, the new-release badge. Frontdoor is still released under the MIT license (see `LICENSE`).
+
 ## [1.8.0] — 2026-12-22
 
 Owners and admins now see when a newer Frontdoor release is out. The Docker image is also safer: every build applies the latest Debian security updates and npm is gone, which clears the 40 fixable High findings (18 in Debian packages, 22 in npm's bundled `tar`) that the image scan reports on 1.7.2 (#224).

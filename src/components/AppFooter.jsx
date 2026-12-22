@@ -9,22 +9,12 @@ export default function AppFooter({ language = 'en', update = null }) {
   return (
     <footer className="border-t border-gray-100 dark:border-gray-800 bg-white/80 backdrop-blur-sm dark:bg-gray-900 dark:backdrop-blur-none">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-5">
-        {/* Flex row: the smaller license text and the update badge sit centered on the product name. */}
-        <p className="flex flex-wrap items-center gap-x-1.5 gap-y-1 text-xs text-gray-500 dark:text-gray-300 md:justify-end">
-          <span className="inline-flex items-center gap-1.5 text-sm">
-            <a href={APP_WEBSITE_URL} target="_blank" rel="noreferrer" className={linkClassName}>
-              {APP_NAME}
-            </a>
-            <span>{APP_VERSION}</span>
-            <UpdateBadge ui={ui} update={update} />
-          </span>
-          <span aria-hidden="true">·</span>
-          <span>
-            {ui.footer.licensedUnder}{' '}
-            <a href="https://opensource.org/license/mit" target="_blank" rel="noreferrer" className={linkClassName}>
-              {ui.footer.licenseLabel}
-            </a>
-          </span>
+        <p className="flex flex-wrap items-center gap-x-1.5 gap-y-1 text-sm text-gray-500 dark:text-gray-300 md:justify-end">
+          <a href={APP_WEBSITE_URL} target="_blank" rel="noreferrer" className={linkClassName}>
+            {APP_NAME}
+          </a>
+          <span>{APP_VERSION}</span>
+          <UpdateBadge ui={ui} update={update} />
         </p>
       </div>
     </footer>
