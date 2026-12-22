@@ -6,6 +6,8 @@ export default function ConfirmDialog({
   open,
   title,
   message,
+  // Optional content under the message, for confirmations that need more than text.
+  details,
   confirmLabel,
   cancelLabel,
   closeLabel,
@@ -46,6 +48,7 @@ export default function ConfirmDialog({
         <div className="min-w-0 flex-1">
           <h2 id={titleId} className="text-lg font-bold text-dark dark:text-gray-100">{title}</h2>
           {message && <p id={messageId} className="mt-2 whitespace-pre-line text-sm leading-6 text-gray-600 dark:text-gray-300">{message}</p>}
+          {details}
         </div>
         <button
           type="button"

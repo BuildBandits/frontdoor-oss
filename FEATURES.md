@@ -69,6 +69,7 @@ How Frontdoor hands the user off to a target application:
 - **Group-of-groups** — composite local groups can include other local groups *and* reference discovered Entra groups directly (without importing them).
 - **Transitive membership resolution** — recursive SQL resolves inherited access across the full chain.
 - **App-permission transfer** 🕶️ — copy or move all app permissions from one group to another in a single action.
+- **Safer deletion** — the confirmation shows members, linked groups and apps affected, and the apps left with no group; the audit entry keeps the full content of the deleted group.
 - **Bulk delete**, search across name / members / app slugs, and a default group auto-assigned to new apps.
 
 ## Users 🔧

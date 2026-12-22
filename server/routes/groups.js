@@ -14,6 +14,7 @@ import {
   snapshotLinkedEntraGroup,
 } from '../services/entraGroups.js';
 import { getDescendantGroupIds } from '../services/groupHierarchy.js';
+import { deleteGroups, getDeletionImpact } from '../services/groupDeletion.js';
 import { transferGroupApps } from '../services/groupAppTransfer.js';
 import { iconUrlForApp } from '../services/appIcons.js';
 import { respondWithError, UserFacingError } from '../services/errors.js';
@@ -167,14 +168,6 @@ router.post('/entra/force-sync', authenticate, isAdminEditor, async (req, res) =
   }
 });
 
-// Deleting an imported group that Entra already deleted also drops the cached Entra
-// memberships kept while it was frozen, so linked local groups stop granting access.
-function deleteFrozenEntraMemberships(group) {
-  if (group.source === 'entra' && group.entra_group_id && group.entra_deleted_at) {
-    db.prepare('DELETE FROM entra_user_group_memberships WHERE entra_group_id = ?').run(group.entra_group_id);
-  }
-}
-
 // Turn an imported group deleted in Entra into a local group with the same members and
 // apps; local groups that linked the Entra group now link the converted group.
 router.post('/:id/convert-to-local', authenticate, isAdminEditor, (req, res) => {
@@ -252,51 +245,60 @@ router.post('/entra-links/:entraGroupId/convert-to-local', authenticate, isAdmin
   res.json({ converted: true, groupId, name, memberCount: snapshot.members.length, linkedInCount: snapshot.linkedIn.length });
 });
 
-router.post('/bulk-delete', authenticate, isAdminEditor, (req, res) => {
+// Reads the groups to delete from the request body, or answers with the error and returns null.
+function readGroupsToDelete(req, res) {
   const { groupIds } = req.body;
   if (!Array.isArray(groupIds) || groupIds.length === 0) {
-    return res.status(400).json({ error: 'groupIds must be a non-empty array', code: 'group_ids_required' });
+    res.status(400).json({ error: 'groupIds must be a non-empty array', code: 'group_ids_required' });
+    return null;
   }
-
   if (groupIds.includes(DEFAULT_GROUP_ID)) {
-    return res.status(400).json({ error: 'Cannot delete the default group', code: 'default_group_delete' });
+    res.status(400).json({ error: 'Cannot delete the default group', code: 'default_group_delete' });
+    return null;
   }
 
-  const uniqueGroupIds = [...new Set(groupIds.filter(Boolean))];
+  const uniqueGroupIds = [...new Set(groupIds.filter((id) => typeof id === 'string' && id))];
   if (uniqueGroupIds.length === 0) {
-    return res.status(400).json({ error: 'groupIds must contain at least one valid group id', code: 'group_ids_required' });
+    res.status(400).json({ error: 'groupIds must contain at least one valid group id', code: 'group_ids_required' });
+    return null;
   }
   const placeholders = uniqueGroupIds.map(() => '?').join(', ');
-  const groups = db.prepare(`SELECT id, name, source, entra_group_id, entra_deleted_at FROM user_groups WHERE id IN (${placeholders})`).all(...uniqueGroupIds);
-
+  const groups = db.prepare(`SELECT * FROM user_groups WHERE id IN (${placeholders})`).all(...uniqueGroupIds);
   if (groups.length !== uniqueGroupIds.length) {
-    return res.status(404).json({ error: 'One or more groups were not found', code: 'groups_not_found' });
+    res.status(404).json({ error: 'One or more groups were not found', code: 'groups_not_found' });
+    return null;
   }
+  return groups;
+}
 
-  const deletedGroups = groups.map((group) => ({
-    id: group.id,
-    name: group.name,
-    source: group.source || 'local',
-  }));
-  const deleteAll = db.transaction(() => {
-    for (const group of groups) {
-      db.prepare('DELETE FROM user_group_members WHERE group_id = ?').run(group.id);
-      db.prepare('DELETE FROM app_permissions WHERE group_id = ?').run(group.id);
-      db.prepare('DELETE FROM group_group_memberships WHERE parent_group_id = ? OR child_group_id = ?').run(group.id, group.id);
-      db.prepare('DELETE FROM group_entra_group_memberships WHERE parent_group_id = ?').run(group.id);
-      deleteFrozenEntraMemberships(group);
-      db.prepare('DELETE FROM user_groups WHERE id = ?').run(group.id);
-      logRbacAudit(req.user.id, 'delete', 'group', group.id, { name: group.name, bulk: true });
-      resolveNotifications(NOTIFICATION_TYPES.ENTRA_GROUP_DELETED, group.id, req.user.id);
-    }
-  });
-  deleteAll();
+// Deletes the groups and clears what depended on them; false when an error was sent.
+function deleteGroupsAndRespondOnError(req, res, groups, options) {
+  try {
+    deleteGroups(groups, req.user.id, options);
+  } catch (error) {
+    console.error('Group deletion failed:', error.message);
+    respondWithError(res, error, { status: 500, code: 'failed_to_delete_groups' });
+    return false;
+  }
+  for (const group of groups) resolveNotifications(NOTIFICATION_TYPES.ENTRA_GROUP_DELETED, group.id, req.user.id);
   releaseUnlinkedDeletedEntraGroups(req.user.id);
+  return true;
+}
+
+// What deleting the given groups would affect; changes nothing.
+router.post('/delete-impact', authenticate, isAdminEditor, (req, res) => {
+  const groups = readGroupsToDelete(req, res);
+  if (groups) res.json(getDeletionImpact(groups.map((group) => group.id)));
+});
+
+router.post('/bulk-delete', authenticate, isAdminEditor, (req, res) => {
+  const groups = readGroupsToDelete(req, res);
+  if (!groups || !deleteGroupsAndRespondOnError(req, res, groups, { bulk: true })) return;
 
   res.json({
     message: `${groups.length} groups deleted`,
     deletedCount: groups.length,
-    deletedGroups,
+    deletedGroups: groups.map((group) => ({ id: group.id, name: group.name, source: group.source || 'local' })),
   });
 });
 
@@ -412,18 +414,7 @@ router.delete('/:id', authenticate, isAdminEditor, (req, res) => {
   const group = db.prepare('SELECT * FROM user_groups WHERE id = ?').get(req.params.id);
   if (!group) return res.status(404).json({ error: 'Group not found', code: 'group_not_found' });
 
-  const deleteAll = db.transaction(() => {
-    db.prepare('DELETE FROM user_group_members WHERE group_id = ?').run(req.params.id);
-    db.prepare('DELETE FROM app_permissions WHERE group_id = ?').run(req.params.id);
-    db.prepare('DELETE FROM group_group_memberships WHERE parent_group_id = ? OR child_group_id = ?').run(req.params.id, req.params.id);
-    db.prepare('DELETE FROM group_entra_group_memberships WHERE parent_group_id = ?').run(req.params.id);
-    deleteFrozenEntraMemberships(group);
-    db.prepare('DELETE FROM user_groups WHERE id = ?').run(req.params.id);
-  });
-  deleteAll();
-  releaseUnlinkedDeletedEntraGroups(req.user.id);
-  logRbacAudit(req.user.id, 'delete', 'group', req.params.id, { name: group.name });
-  resolveNotifications(NOTIFICATION_TYPES.ENTRA_GROUP_DELETED, req.params.id, req.user.id);
+  if (!deleteGroupsAndRespondOnError(req, res, [group])) return;
 
   res.json({ deleted: true });
 });

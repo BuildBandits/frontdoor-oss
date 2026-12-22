@@ -1,8 +1,8 @@
 import { useCallback, useState } from 'react';
 
 /**
- * State for one <ConfirmDialog> per page. `open({ title, message, confirmLabel,
- * cancelLabel, onConfirm, closeFirst })` shows it; spread `dialogProps` on the
+ * State for one <ConfirmDialog> per page. `open({ title, message, details,
+ * confirmLabel, cancelLabel, onConfirm, closeFirst })` shows it; spread `dialogProps` on the
  * dialog. Confirming runs `onConfirm` with the dialog busy (it cannot be closed
  * meanwhile) and closes it afterwards; with `closeFirst` the dialog closes first,
  * for actions that show their own progress.
@@ -45,6 +45,7 @@ export function useConfirmDialog() {
       open: Boolean(dialog),
       title: dialog?.title || '',
       message: dialog?.message || '',
+      details: dialog?.details,
       confirmLabel: dialog?.confirmLabel,
       cancelLabel: dialog?.cancelLabel,
       busy,
