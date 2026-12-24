@@ -14,11 +14,6 @@ export function buildRdpLines(app) {
     'disableremoteappcapscheck:i:1',
     `drivestoredirect:s:${app.rdp_drives ? '*' : ''}`,
     `full address:s:${app.rdp_server}`,
-    ...(app.rdp_gateway ? [
-      `gatewayhostname:s:${app.rdp_gateway}`,
-      'gatewayprofileusagemethod:i:1',
-      'gatewayusagemethod:i:2', // only when the server cannot be reached directly
-    ] : []),
     'prompt for credentials on client:i:1',
     'promptcredentialonce:i:0',
     `redirectclipboard:i:${app.rdp_clipboard ? 1 : 0}`,

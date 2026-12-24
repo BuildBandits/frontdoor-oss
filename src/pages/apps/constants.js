@@ -6,7 +6,6 @@ export const emptyApp = { name: '', slug: '', description: '', long_description:
 export const rdpFormValues = (app) => ({
   rdp_server: app.rdp_server || '',
   rdp_program: app.rdp_program || '',
-  rdp_gateway: app.rdp_gateway || '',
   rdp_clipboard: Boolean(app.rdp_clipboard ?? RDP_DEFAULTS.rdp_clipboard),
   rdp_drives: Boolean(app.rdp_drives ?? RDP_DEFAULTS.rdp_drives),
 });

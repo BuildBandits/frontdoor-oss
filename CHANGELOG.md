@@ -8,7 +8,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 
 ### Added
 
-- **RDP apps**: the new **RDP app** mode opens a program published on a Windows server (RemoteApp) with an `.rdp` file that Frontdoor builds and signs at each download, so Windows can show who published it. Each app has its server, program name and an optional gateway, and decides whether to share the clipboard (on by default) and the local drives (off by default); printers, smart cards, ports and other devices are always off. The mode is available once a certificate and its key are configured with `RDP_SIGNING_CERT` and `RDP_SIGNING_KEY`; files are never served unsigned. Owners are notified when files cannot be signed and 30 days before the certificate expires. See `docs/rdp-apps.md` (#234).
+- **RDP apps**: the new **RDP app** mode opens a program published on a Windows server (RemoteApp) with an `.rdp` file that Frontdoor builds and signs at each download, so Windows can show who published it. Each app has its server and program name, and decides whether to share the clipboard (on by default) and the local drives (off by default); printers, smart cards, ports and other devices are always off. The mode is available once a certificate and its key are configured with `RDP_SIGNING_CERT` and `RDP_SIGNING_KEY`; files are never served unsigned. Owners are notified when files cannot be signed and 30 days before the certificate expires. See `docs/rdp-apps.md` (#234).
 
 ## [1.9.0] — 2026-12-22
 

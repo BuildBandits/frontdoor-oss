@@ -626,7 +626,7 @@ router.post('/', authenticate, isAdminEditor, async (req, res) => {
       insertApp.run(id, name, slug, description || '', long_description || '', iconChange.icon || '📦', iconChange.icon_file_name, target_url, sort_order || 0, requestedMode, normalizedSsoEndpoint, sso_method || 'GET', JSON.stringify(normalizedTags));
       if (rdp) {
         db.prepare(`
-          UPDATE apps SET rdp_server = @rdp_server, rdp_program = @rdp_program, rdp_gateway = @rdp_gateway,
+          UPDATE apps SET rdp_server = @rdp_server, rdp_program = @rdp_program,
             rdp_clipboard = @rdp_clipboard, rdp_drives = @rdp_drives
           WHERE id = @id
         `).run({ ...rdp.settings, id });

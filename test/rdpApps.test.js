@@ -87,7 +87,6 @@ test('a member downloads a signed file with only what the app asks for', async (
     'redirectprinters:i:0', 'redirectsmartcards:i:0', 'redirectcomports:i:0', 'redirectwebauthn:i:0',
   ]) assert.ok(lines.includes(line), line);
   assert.ok(!lines.includes('redirectdrives:i:1'));
-  assert.ok(!lines.some((line) => line.startsWith('gateway')));
 
   // Rebuild the signed text from the file alone, as Windows does.
   const scope = lines.find((line) => line.startsWith('signscope:s:'));
@@ -102,11 +101,11 @@ test('a member downloads a signed file with only what the app asks for', async (
   assert.equal(db.prepare("SELECT COUNT(*) AS n FROM access_logs WHERE user_id = 'member'").get().n, 1);
 });
 
-test('gateway, clipboard and drives follow the app settings', async () => {
-  const { body } = await createRdpApp({ rdp_gateway: 'gateway.contoso.com' });
+test('clipboard and drives follow the app settings', async () => {
+  const { body } = await createRdpApp();
   await call('PUT', `/apps/${body.app.id}`, { body: { rdp_clipboard: false, rdp_drives: true } });
   const text = Buffer.from(await (await call('GET', '/apps/accounting/rdp', { userId: 'member' })).arrayBuffer()).toString('utf16le');
-  for (const line of ['gatewayhostname:s:gateway.contoso.com', 'redirectclipboard:i:0', 'redirectdrives:i:1', 'drivestoredirect:s:*', 'full address:s:rds01.contoso.com']) {
+  for (const line of ['redirectclipboard:i:0', 'redirectdrives:i:1', 'drivestoredirect:s:*', 'full address:s:rds01.contoso.com']) {
     assert.ok(text.includes(`${line}\r\n`), line);
   }
   const details = JSON.parse(db.prepare("SELECT details FROM rbac_audit_logs WHERE action = 'update'").get().details);
@@ -131,14 +130,13 @@ test('only users with a group of the app get the file', async () => {
 
 test('settings that could add lines to the file are refused', () => {
   const valid = { rdp_server: 'rds01.contoso.com:3390', rdp_program: 'Example App (2)' };
-  assert.deepEqual(parseRdpSettings(valid).settings, { ...valid, rdp_gateway: '', rdp_clipboard: 1, rdp_drives: 0 });
+  assert.deepEqual(parseRdpSettings(valid).settings, { ...valid, rdp_clipboard: 1, rdp_drives: 0 });
   for (const rdp_server of ['', 'rds01 contoso', 'rds01\r\nredirectdrives:i:1', 'https://rds01', 'rds01:', undefined, 5]) {
     assert.equal(parseRdpSettings({ ...valid, rdp_server }).code, 'rdp_server_invalid', String(rdp_server));
   }
   for (const rdp_program of ['', 'App\nredirectdrives:i:1', 'App\u2028x', 'App\0', 'a'.repeat(129), undefined]) {
     assert.equal(parseRdpSettings({ ...valid, rdp_program }).code, 'rdp_program_invalid', String(rdp_program));
   }
-  assert.equal(parseRdpSettings({ ...valid, rdp_gateway: 'gw\r\nx' }).code, 'rdp_gateway_invalid');
 });
 
 test('changing mode needs the settings of the new mode', async () => {

@@ -838,7 +838,6 @@
       "rdpApp": "App RDP",
       "rdpServer": "Server",
       "rdpProgram": "Nome programma",
-      "rdpGateway": "Gateway (facoltativo)",
       "rdpClipboard": "Condividi gli appunti",
       "rdpDrives": "Condividi i dischi locali",
       "rdpDrivesHelp": "Il programma può leggere e scrivere i file sul computer dell'utente. Attivalo solo se serve.",
@@ -1531,7 +1530,6 @@
       "fields": {
         "rdp_server": "Server",
         "rdp_program": "Nome programma",
-        "rdp_gateway": "Gateway",
         "rdp_clipboard": "Appunti",
         "rdp_drives": "Dischi locali",
         "name": "Nome",
@@ -1705,7 +1703,6 @@
   "errors": {
     "rdp_server_invalid": "Inserisci un nome server valido.",
     "rdp_program_invalid": "Inserisci un nome programma valido.",
-    "rdp_gateway_invalid": "Inserisci un nome gateway valido, o lascialo vuoto.",
     "rdp_signing_unavailable": "Al momento non è possibile aprire questa app. Contatta un amministratore.",
     "access_denied": "Accesso negato.",
     "access_log_purge_failed": "Impossibile eliminare i log di accesso.",

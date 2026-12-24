@@ -15,9 +15,6 @@ const SUBJECT = 'rdp-signing';
 const SIGNED_SETTINGS = [
   ['full address:s:', 'Full Address'],
   ['alternate full address:s:', 'Alternate Full Address'],
-  ['gatewayhostname:s:', 'GatewayHostname'],
-  ['gatewayusagemethod:i:', 'GatewayUsageMethod'],
-  ['gatewayprofileusagemethod:i:', 'GatewayProfileUsageMethod'],
   ['promptcredentialonce:i:', 'PromptCredentialOnce'],
   ['alternate shell:s:', 'Alternate Shell'],
   ['remoteapplicationprogram:s:', 'RemoteApplicationProgram'],

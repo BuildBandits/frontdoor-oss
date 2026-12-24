@@ -322,7 +322,6 @@ ensureColumn('apps', 'icon_file_name', 'icon_file_name TEXT');
 // Used only by apps with mode 'rdp', whose target_url is empty.
 ensureColumn('apps', 'rdp_server', 'rdp_server TEXT');
 ensureColumn('apps', 'rdp_program', 'rdp_program TEXT');
-ensureColumn('apps', 'rdp_gateway', 'rdp_gateway TEXT');
 ensureColumn('apps', 'rdp_clipboard', 'rdp_clipboard INTEGER');
 ensureColumn('apps', 'rdp_drives', 'rdp_drives INTEGER');
 ensureColumn('users', 'home_desktop_view', "home_desktop_view TEXT DEFAULT 'cards' CHECK(home_desktop_view IN ('cards', 'compact'))");

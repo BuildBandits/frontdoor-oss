@@ -188,7 +188,7 @@ test('a 1.9.0 database accepts RDP apps and keeps apps and their groups', () => 
     assert.equal(result.status, 0, result.stderr);
     const migrated = new Database(databasePath);
     assert.deepEqual(migrated.prepare("SELECT * FROM apps WHERE id = 'a-1'").get(), {
-      ...before, rdp_server: null, rdp_program: null, rdp_gateway: null, rdp_clipboard: null, rdp_drives: null,
+      ...before, rdp_server: null, rdp_program: null, rdp_clipboard: null, rdp_drives: null,
     });
     assert.equal(migrated.prepare("SELECT COUNT(*) AS n FROM app_permissions WHERE app_id = 'a-1'").get().n, 1);
     migrated.exec("INSERT INTO apps (id, name, slug, target_url, mode, rdp_server) VALUES ('a-2', 'Rdp', 'rdp-1', '', 'rdp', 'rds01.contoso.com')");

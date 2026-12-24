@@ -4,10 +4,10 @@ const LABEL = 'block text-sm font-medium text-sky-800 dark:text-sky-200 mb-1';
 // Connection settings of an app that opens a published Windows program.
 export default function RdpFields({ form, setForm, a }) {
   const set = (field, value) => setForm((prev) => ({ ...prev, [field]: value }));
-  const input = (field, label, placeholder, required = true) => (
+  const input = (field, label, placeholder) => (
     <div>
       <label htmlFor={field} className={LABEL}>{label}</label>
-      <input id={field} type="text" value={form[field]} onChange={(e) => set(field, e.target.value)} placeholder={placeholder} required={required} spellCheck={false} autoCapitalize="none" className={INPUT} />
+      <input id={field} type="text" value={form[field]} onChange={(e) => set(field, e.target.value)} placeholder={placeholder} required spellCheck={false} autoCapitalize="none" className={INPUT} />
     </div>
   );
   const option = (field, label, help) => (
@@ -19,10 +19,9 @@ export default function RdpFields({ form, setForm, a }) {
 
   return (
     <div className="p-3 space-y-3 bg-sky-50 dark:bg-sky-950/40 rounded-xl border border-sky-100 dark:border-sky-900/50">
-      <div className="grid gap-4 sm:grid-cols-3">
+      <div className="grid gap-4 sm:grid-cols-2">
         {input('rdp_server', a.rdpServer, 'rds01.contoso.com')}
         {input('rdp_program', a.rdpProgram, 'ExampleApp')}
-        {input('rdp_gateway', a.rdpGateway, 'gateway.contoso.com', false)}
       </div>
       <div className="grid gap-3 sm:grid-cols-2">
         {option('rdp_clipboard', a.rdpClipboard)}
