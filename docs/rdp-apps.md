@@ -10,7 +10,8 @@ program is still decided on the Windows server.
 
 ## 1. Get a certificate
 
-Use a certificate with an **RSA** key made for this purpose, not somebody's
+Use a certificate with an **RSA** key and the **Code Signing** purpose (extended
+key usage), made for these files, not somebody's
 personal one: whoever holds the key can publish `.rdp` files that your users
 trust. An internal certification authority is enough if the users' computers
 trust it.

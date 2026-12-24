@@ -90,6 +90,8 @@ test('a member downloads a signed file with only what the app asks for', async (
 
   // Rebuild the signed text from the file alone, as Windows does.
   const scope = lines.find((line) => line.startsWith('signscope:s:'));
+  // The list rdpsign.exe writes for these same settings: one left out makes Windows refuse the file.
+  assert.equal(scope, 'signscope:s:Full Address,Alternate Full Address,PromptCredentialOnce,Alternate Shell,RemoteApplicationProgram,RemoteApplicationMode,RemoteApplicationName,RedirectDrives,RedirectPrinters,RedirectCOMPorts,RedirectSmartCards,RedirectPOSDevices,RedirectClipboard,DevicesToRedirect,DrivesToRedirect,RedirectWebAuthn');
   const covered = scope.slice('signscope:s:'.length).split(',').map((name) => lines.find((line) => line.toLowerCase().startsWith(`${name.toLowerCase()}:`)));
   const message = Buffer.from([...covered, scope, '\0'].join('\r\n'), 'utf16le');
   const blob = Buffer.from(lines.find((line) => line.startsWith('signature:s:')).slice('signature:s:'.length), 'base64');

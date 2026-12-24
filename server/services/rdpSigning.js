@@ -12,6 +12,7 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 const SUBJECT = 'rdp-signing';
 
 // Settings covered by the signature: [prefix in the file, name in signscope], in rdpsign.exe order.
+// Windows calls the file corrupted when one of these is in it but not signed.
 const SIGNED_SETTINGS = [
   ['full address:s:', 'Full Address'],
   ['alternate full address:s:', 'Alternate Full Address'],
@@ -28,6 +29,7 @@ const SIGNED_SETTINGS = [
   ['redirectclipboard:i:', 'RedirectClipboard'],
   ['devicestoredirect:s:', 'DevicesToRedirect'],
   ['drivestoredirect:s:', 'DrivesToRedirect'],
+  ['redirectwebauthn:i:', 'RedirectWebAuthn'], // newer than the description above
 ];
 
 // --- DER encoding of a detached PKCS#7 signature without signed attributes ---
