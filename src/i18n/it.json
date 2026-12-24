@@ -415,6 +415,7 @@
   },
   "admin": {
     "common": {
+      "rdpApp": "App RDP",
       "readOnly": "Questa pagina è in sola lettura.",
       "loadingUsers": "Caricamento utenti...",
       "loadingGroups": "Caricamento gruppi...",
@@ -834,6 +835,14 @@
       "clearFile": "Svuota file"
     },
     "apps": {
+      "rdpApp": "App RDP",
+      "rdpServer": "Server",
+      "rdpProgram": "Nome programma",
+      "rdpGateway": "Gateway (facoltativo)",
+      "rdpClipboard": "Condividi gli appunti",
+      "rdpDrives": "Condividi i dischi locali",
+      "rdpDrivesHelp": "Il programma può leggere e scrivere i file sul computer dell'utente. Attivalo solo se serve.",
+      "rdpHelp": "Apre un programma pubblicato su un server Windows (RemoteApp) con un file .rdp firmato. Usa l'alias con cui il programma è pubblicato sul server. Chi può accedere al server si decide comunque lì.",
       "title": "App",
       "subtitle": "Catalogo, permessi e impostazioni delle app",
       "new": "Nuova app",
@@ -1520,6 +1529,11 @@
         }
       },
       "fields": {
+        "rdp_server": "Server",
+        "rdp_program": "Nome programma",
+        "rdp_gateway": "Gateway",
+        "rdp_clipboard": "Appunti",
+        "rdp_drives": "Dischi locali",
         "name": "Nome",
         "slug": "Slug",
         "description": "Descrizione",
@@ -1612,6 +1626,14 @@
         "path": "Percorso"
       },
       "values": {
+        "rdp_clipboard": {
+          "0": "spento",
+          "1": "attivo"
+        },
+        "rdp_drives": {
+          "0": "spento",
+          "1": "attivo"
+        },
         "frequency": {
           "off": "disattivati",
           "daily": "ogni giorno",
@@ -1633,6 +1655,7 @@
           "user": "Utente"
         },
         "mode": {
+          "rdp": "App RDP",
           "redirect": "Redirect SSO",
           "redirect-plain": "Link",
           "internal-link": "Link interno",
@@ -1680,6 +1703,10 @@
     }
   },
   "errors": {
+    "rdp_server_invalid": "Inserisci un nome server valido.",
+    "rdp_program_invalid": "Inserisci un nome programma valido.",
+    "rdp_gateway_invalid": "Inserisci un nome gateway valido, o lascialo vuoto.",
+    "rdp_signing_unavailable": "Al momento non è possibile aprire questa app. Contatta un amministratore.",
     "access_denied": "Accesso negato.",
     "access_log_purge_failed": "Impossibile eliminare i log di accesso.",
     "access_log_write_failed": "Impossibile scrivere il log di accesso.",
@@ -1884,6 +1911,23 @@
       "force-sync": "durante la sincronizzazione forzata"
     },
     "types": {
+      "rdp_signing_failed": {
+        "title": "Le app RDP non si possono aprire",
+        "body": "Frontdoor non riesce a firmare i file .rdp. Controlla i file del certificato e della chiave dell'installazione.",
+        "reasons": {
+          "not_configured": "Certificato e chiave non sono configurati.",
+          "certificate_unreadable": "Il file del certificato non è leggibile.",
+          "key_unreadable": "Il file della chiave non è leggibile.",
+          "key_not_rsa": "La chiave non è di tipo RSA.",
+          "key_mismatch": "La chiave non corrisponde al certificato."
+        }
+      },
+      "rdp_certificate_expiring": {
+        "title": "Il certificato RDP sta per scadere",
+        "body": "Dopo quella data Windows potrebbe mostrare come sconosciuto l'autore delle app RDP. Sostituisci i file del certificato e della chiave.",
+        "expiredTitle": "Il certificato RDP è scaduto",
+        "expiredBody": "Windows potrebbe mostrare come sconosciuto l'autore delle app RDP. Sostituisci i file del certificato e della chiave."
+      },
       "user_deactivated_entra": {
         "title": "Utente disattivato: non è più in Microsoft Entra",
         "body": "{name} ({email}) è stato disattivato dalla sincronizzazione. Riattiva o elimina l'account."

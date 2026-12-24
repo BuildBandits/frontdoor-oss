@@ -49,7 +49,7 @@ db.exec(`
     target_url TEXT NOT NULL,
     is_active INTEGER DEFAULT 1,
     sort_order INTEGER DEFAULT 0,
-    mode TEXT DEFAULT 'redirect-plain' CHECK(mode IN ('redirect', 'redirect-plain', 'internal-link', 'shared-cookie', 'entra-app')),
+    mode TEXT DEFAULT 'redirect-plain' CHECK(mode IN ('redirect', 'redirect-plain', 'internal-link', 'shared-cookie', 'entra-app', 'rdp')),
     sso_endpoint TEXT DEFAULT '/sso',
     sso_method TEXT DEFAULT 'GET' CHECK(sso_method IN ('GET', 'POST')),
     long_description TEXT DEFAULT '',
@@ -319,6 +319,12 @@ ensureColumn('user_groups', 'entra_synced_at', 'entra_synced_at TEXT');
 ensureColumn('user_groups', 'entra_deleted_at', 'entra_deleted_at TEXT');
 ensureColumn('user_groups', 'entra_deleted_snapshot', 'entra_deleted_snapshot TEXT');
 ensureColumn('apps', 'icon_file_name', 'icon_file_name TEXT');
+// Used only by apps with mode 'rdp', whose target_url is empty.
+ensureColumn('apps', 'rdp_server', 'rdp_server TEXT');
+ensureColumn('apps', 'rdp_program', 'rdp_program TEXT');
+ensureColumn('apps', 'rdp_gateway', 'rdp_gateway TEXT');
+ensureColumn('apps', 'rdp_clipboard', 'rdp_clipboard INTEGER');
+ensureColumn('apps', 'rdp_drives', 'rdp_drives INTEGER');
 ensureColumn('users', 'home_desktop_view', "home_desktop_view TEXT DEFAULT 'cards' CHECK(home_desktop_view IN ('cards', 'compact'))");
 ensureColumn('users', 'preferred_language', 'preferred_language TEXT');
 ensureColumn('users', 'preferred_timezone', 'preferred_timezone TEXT');
@@ -543,10 +549,11 @@ db.exec('CREATE INDEX IF NOT EXISTS idx_media_assets_app_slug ON media_assets(ap
   }
 }
 
-// Migration: add 'entra-app' and 'internal-link' to apps.mode CHECK constraint (existing databases only)
+// Migration: add 'entra-app', 'internal-link' and 'rdp' to apps.mode CHECK constraint (existing databases only).
+// The rdp_* columns are not copied: no app can have used them before this, and they are added again below.
 {
   const appsSchema = db.prepare("SELECT sql FROM sqlite_master WHERE type='table' AND name='apps'").get();
-  if (appsSchema && (!appsSchema.sql.includes('entra-app') || !appsSchema.sql.includes('internal-link'))) {
+  if (appsSchema && !['entra-app', 'internal-link', 'rdp'].every((mode) => appsSchema.sql.includes(`'${mode}'`))) {
     runTableRebuild(`
       CREATE TABLE apps_new (
         id TEXT PRIMARY KEY,
@@ -558,7 +565,7 @@ db.exec('CREATE INDEX IF NOT EXISTS idx_media_assets_app_slug ON media_assets(ap
         target_url TEXT NOT NULL,
         is_active INTEGER DEFAULT 1,
         sort_order INTEGER DEFAULT 0,
-        mode TEXT DEFAULT 'redirect-plain' CHECK(mode IN ('redirect', 'redirect-plain', 'internal-link', 'shared-cookie', 'entra-app')),
+        mode TEXT DEFAULT 'redirect-plain' CHECK(mode IN ('redirect', 'redirect-plain', 'internal-link', 'shared-cookie', 'entra-app', 'rdp')),
         sso_endpoint TEXT DEFAULT '/sso',
         sso_method TEXT DEFAULT 'GET' CHECK(sso_method IN ('GET', 'POST')),
         long_description TEXT DEFAULT '',

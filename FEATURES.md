@@ -48,6 +48,7 @@ How Frontdoor hands the user off to a target application:
 - **`redirect`** — JWT forwarded via GET query or POST form to the app's SSO endpoint. Verified either locally (shared `JWT_SECRET`) or via Frontdoor's introspection endpoint (no secret sharing).
 - **`shared-cookie`** — `httpOnly` JWT cookie scoped to a wildcard domain, ideal for `*.example.com` subdomains.
 - **`entra-app`** — Microsoft MyApps launcher redirect for native Entra-enrolled apps. Accepts either a UUID or a full `launcher.myapps.microsoft.com/...` URL.
+- **`rdp`** — signed `.rdp` file that opens a program published on a Windows server (RemoteApp). Needs a signing certificate: see [docs/rdp-apps.md](docs/rdp-apps.md).
 
 ## App Management 🔧
 

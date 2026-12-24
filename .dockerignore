@@ -22,3 +22,6 @@ node_modules
 test
 # Scheduled backups of a local run (BACKUP_DIR default)
 /backups/
+
+# RDP signing certificate and key
+secrets/

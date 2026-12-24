@@ -27,7 +27,9 @@ const resolveAppUrl = (app) => (app.mode === 'redirect'
   ? `/api/apps/${app.slug}/sso-redirect`
   : app.mode === 'entra-app'
     ? `/api/apps/${app.slug}/entra-redirect`
-    : app.target_url);
+    : app.mode === 'rdp'
+      ? `/api/apps/${app.slug}/rdp`
+      : app.target_url);
 
 const remainingEditorCountExcluding = (userId) => db
   .prepare("SELECT COUNT(*) AS count FROM users WHERE role IN ('owner', 'admin') AND is_active = 1 AND id != ?")

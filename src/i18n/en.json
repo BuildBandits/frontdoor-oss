@@ -415,6 +415,7 @@
   },
   "admin": {
     "common": {
+      "rdpApp": "RDP app",
       "readOnly": "This page is read-only.",
       "loadingUsers": "Loading users...",
       "loadingGroups": "Loading groups...",
@@ -834,6 +835,14 @@
       "clearFile": "Clear file"
     },
     "apps": {
+      "rdpApp": "RDP app",
+      "rdpServer": "Server",
+      "rdpProgram": "Program name",
+      "rdpGateway": "Gateway (optional)",
+      "rdpClipboard": "Share the clipboard",
+      "rdpDrives": "Share local drives",
+      "rdpDrivesHelp": "The program can read and write the files on the user's computer. Turn it on only if it is needed.",
+      "rdpHelp": "Opens a program published on a Windows server (RemoteApp) with a signed .rdp file. Use the alias of the program as published on the server. Who can sign in to the server is still decided there.",
       "title": "Apps",
       "subtitle": "Catalog, permissions and app settings.",
       "new": "New app",
@@ -1520,6 +1529,11 @@
         }
       },
       "fields": {
+        "rdp_server": "Server",
+        "rdp_program": "Program name",
+        "rdp_gateway": "Gateway",
+        "rdp_clipboard": "Clipboard",
+        "rdp_drives": "Local drives",
         "name": "Name",
         "slug": "Slug",
         "description": "Description",
@@ -1612,6 +1626,14 @@
         "path": "Path"
       },
       "values": {
+        "rdp_clipboard": {
+          "0": "off",
+          "1": "on"
+        },
+        "rdp_drives": {
+          "0": "off",
+          "1": "on"
+        },
         "frequency": {
           "off": "off",
           "daily": "every day",
@@ -1633,6 +1655,7 @@
           "user": "User"
         },
         "mode": {
+          "rdp": "RDP app",
           "redirect": "Redirect SSO",
           "redirect-plain": "Link",
           "internal-link": "Internal link",
@@ -1680,6 +1703,10 @@
     }
   },
   "errors": {
+    "rdp_server_invalid": "Enter a valid server name.",
+    "rdp_program_invalid": "Enter a valid program name.",
+    "rdp_gateway_invalid": "Enter a valid gateway name, or leave it empty.",
+    "rdp_signing_unavailable": "This app cannot be opened right now. Contact an administrator.",
     "access_denied": "Access denied.",
     "access_log_purge_failed": "Could not purge the access logs.",
     "access_log_write_failed": "Could not write the access log.",
@@ -1884,6 +1911,23 @@
       "force-sync": "during the forced sync"
     },
     "types": {
+      "rdp_signing_failed": {
+        "title": "RDP apps cannot be opened",
+        "body": "Frontdoor cannot sign the .rdp files. Check the certificate and key files of the installation.",
+        "reasons": {
+          "not_configured": "The certificate and key are not configured.",
+          "certificate_unreadable": "The certificate file cannot be read.",
+          "key_unreadable": "The key file cannot be read.",
+          "key_not_rsa": "The key is not an RSA key.",
+          "key_mismatch": "The key does not belong to the certificate."
+        }
+      },
+      "rdp_certificate_expiring": {
+        "title": "The RDP certificate is about to expire",
+        "body": "After that date Windows may show the publisher of RDP apps as unknown. Replace the certificate and key files.",
+        "expiredTitle": "The RDP certificate has expired",
+        "expiredBody": "Windows may show the publisher of RDP apps as unknown. Replace the certificate and key files."
+      },
       "user_deactivated_entra": {
         "title": "User deactivated: no longer in Microsoft Entra",
         "body": "{name} ({email}) was deactivated by the sync. Reactivate or delete the account."
