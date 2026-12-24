@@ -17,7 +17,8 @@ import PluginSurface from '../pluginHost/PluginSurface';
 import { PLUGIN_SURFACES } from '../pluginHost/constants';
 import { MAX_RASTER_ICON_BYTES, MAX_SVG_ICON_BYTES, estimateDataUrlBytes } from '../../shared/iconLimits.js';
 import { MAX_ICON_SOURCE_BYTES, downscaleIconDataUrl, isResizableIconType } from '../utils/iconImages';
-import { emptyApp } from './apps/constants';
+import { emptyApp, rdpFormValues } from './apps/constants';
+import { RDP_DEFAULTS } from '../../shared/rdpApp.js';
 import { DEFAULT_GROUP_ID } from '../../shared/groups.js';
 import AppsFilterBar from './apps/AppsFilterBar';
 import AppsTable from './apps/AppsTable';
@@ -73,10 +74,12 @@ export default function Admin() {
   const hasPendingGroupAssignmentChanges = groupAssignSelection.length !== groupAssignInitialSelection.length
     || groupAssignSelection.some((groupId) => !groupAssignInitialSelection.includes(groupId));
 
+  const [rdpAvailable, setRdpAvailable] = useState(false);
   const loadApps = () => {
     api.get('/apps/all')
       .then((res) => {
         setApps(res.data.apps);
+        setRdpAvailable(Boolean(res.data.rdpAvailable));
       })
       .catch(() => {
         pushNotice('error', ui.admin.apps.loadFailed);
@@ -146,6 +149,7 @@ export default function Admin() {
       sso_endpoint: app.mode === 'entra-app' ? (app.sso_endpoint && app.sso_endpoint !== '/sso' ? app.sso_endpoint : '') : (app.sso_endpoint || '/sso'),
       sso_method: app.sso_method || 'GET',
       long_description: app.long_description || '',
+      ...rdpFormValues(app),
       tags: Array.isArray(app.tags) ? app.tags : (typeof app.tags === 'string' ? JSON.parse(app.tags || '[]') : []),
     });
     setIconMode(app.iconUrl ? 'asset' : 'emoji');
@@ -176,6 +180,7 @@ export default function Admin() {
         : (cloned.sso_endpoint || '/sso'),
       sso_method: cloned.sso_method || 'GET',
       long_description: cloned.long_description || '',
+      ...rdpFormValues(cloned),
       tags: Array.isArray(cloned.tags) ? cloned.tags : [],
     });
     setIconMode(cloned.iconDataUrl ? 'asset' : 'emoji');
@@ -259,6 +264,7 @@ export default function Admin() {
       slug: editing.slug || '',
       description: editing.description || '',
       long_description: editing.long_description || '',
+      ...rdpFormValues(editing),
       icon: editing.icon || '📦',
       target_url: editing.target_url || '',
       sort_order: editing.sort_order || 0,
@@ -294,6 +300,7 @@ export default function Admin() {
       form.mode !== baseApp.mode ||
       form.sso_endpoint !== baseApp.sso_endpoint ||
       form.sso_method !== baseApp.sso_method ||
+      Object.keys(RDP_DEFAULTS).some((field) => form[field] !== baseApp[field]) ||
       !equalTags ||
       iconDirty
     );
@@ -596,6 +603,7 @@ export default function Admin() {
     { value: 'shared-cookie', label: a.sharedCookie, active: 'bg-accent text-dark dark:text-gray-100 border-accent', visible: modeVisibility.showSharedCookieMode !== false },
     { value: 'redirect', label: a.redirectSso, active: 'bg-blue-600 text-white border-blue-600', visible: modeVisibility.showRedirectSsoMode !== false },
     { value: 'entra-app', label: a.entraApp, active: 'bg-violet-600 text-white border-violet-600', visible: modeVisibility.showEntraAppMode !== false },
+    { value: 'rdp', label: a.rdpApp, active: 'bg-sky-600 text-white border-sky-600', visible: rdpAvailable },
   ];
   const visibleModeOptions = modeOptions.filter((opt) => opt.alwaysVisible || opt.visible);
   const currentModeOption = modeOptions.find((opt) => opt.value === form.mode);
@@ -631,6 +639,7 @@ export default function Admin() {
         app.slug?.toLowerCase().includes(q) ||
         app.description?.toLowerCase().includes(q) ||
         app.target_url?.toLowerCase().includes(q) ||
+        (app.mode === 'rdp' && `${app.rdp_server} ${app.rdp_program}`.toLowerCase().includes(q)) ||
         app.mode?.toLowerCase().includes(q) ||
         tags.some((tag) => tag.includes(q))
       );

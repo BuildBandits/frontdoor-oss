@@ -11,12 +11,19 @@ export const NOTIFICATION_TYPES = Object.freeze({
   BACKUP_CLEANUP_FAILED: 'backup_cleanup_failed',
   ENTRA_GROUP_DELETED: 'entra_group_deleted',
   ENTRA_SYNC_FAILED: 'entra_sync_failed',
+  RDP_CERTIFICATE_EXPIRING: 'rdp_certificate_expiring',
+  RDP_SIGNING_FAILED: 'rdp_signing_failed',
   USER_DEACTIVATED_ENTRA: 'user_deactivated_entra',
   USER_FIRST_SIGN_IN: 'user_first_sign_in',
 });
 
-// About settings only owners can see and change: other admins could not act on them.
-const OWNER_TYPES = [NOTIFICATION_TYPES.BACKUP_FAILED, NOTIFICATION_TYPES.BACKUP_CLEANUP_FAILED];
+// About settings of the installation that owners look after: other admins could not act on them.
+const OWNER_TYPES = [
+  NOTIFICATION_TYPES.BACKUP_FAILED,
+  NOTIFICATION_TYPES.BACKUP_CLEANUP_FAILED,
+  NOTIFICATION_TYPES.RDP_CERTIFICATE_EXPIRING,
+  NOTIFICATION_TYPES.RDP_SIGNING_FAILED,
+];
 // SQL condition on `notifications`; takes the user's id as its only parameter.
 const VISIBLE_TO_USER = `(
   notifications.type NOT IN (${OWNER_TYPES.map((type) => `'${type}'`).join(', ')})

@@ -16,6 +16,7 @@ import {
   rectSortingStrategy,
 } from '@dnd-kit/sortable';
 import api from '../services/api';
+import { openApp } from '../utils/openApp';
 import AppCard from '../components/AppCard';
 import SortableAppCard from '../components/SortableAppCard';
 import TagGroupCard from '../components/TagGroupCard';
@@ -506,10 +507,10 @@ export default function Home() {
   const launchApp = useCallback((app) => {
     if (isImpersonating) return;
     if (!app || !app.url) return;
-    if (app.mode !== 'redirect' && app.mode !== 'entra-app') {
+    if (!['redirect', 'entra-app', 'rdp'].includes(app.mode)) {
       api.post(`/apps/${app.slug}/track-access`).catch(() => {});
     }
-    window.open(app.url, '_blank', 'noopener');
+    openApp(app);
   }, [isImpersonating]);
 
   const handleSearchKeyDown = (event) => {

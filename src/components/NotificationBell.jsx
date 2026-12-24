@@ -50,6 +50,22 @@ function describeNotification(notification, n) {
         detail: payload.message || null,
         to: { pathname: '/admin/backup' },
       };
+    case 'rdp_signing_failed':
+      return {
+        title: n.types.rdp_signing_failed.title,
+        body: n.types.rdp_signing_failed.body,
+        detail: n.types.rdp_signing_failed.reasons[payload.reason] || payload.reason || null,
+        to: null,
+      };
+    case 'rdp_certificate_expiring': {
+      const expired = notification.severity === 'critical';
+      return {
+        title: expired ? n.types.rdp_certificate_expiring.expiredTitle : n.types.rdp_certificate_expiring.title,
+        body: expired ? n.types.rdp_certificate_expiring.expiredBody : n.types.rdp_certificate_expiring.body,
+        detail: payload.expiresAt?.slice(0, 10) || null,
+        to: null,
+      };
+    }
     case 'entra_group_deleted':
       return {
         title: n.types.entra_group_deleted.title,

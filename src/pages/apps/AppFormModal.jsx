@@ -5,6 +5,7 @@ import AppIcon from '../../components/AppIcon';
 import Modal from '../../components/Modal';
 import DocsHelpLink from '../../components/DocsHelpLink';
 import MediaIconPicker from './MediaIconPicker';
+import RdpFields from './RdpFields';
 import { normalizeEntraApplicationId } from '../../../shared/entra.js';
 
 export default function AppFormModal({
@@ -44,6 +45,7 @@ export default function AppFormModal({
   handleSave,
 }) {
   const [libraryPickerOpen, setLibraryPickerOpen] = useState(false);
+  const incomplete = !form.name || !form.slug || (form.mode === 'rdp' ? !form.rdp_server.trim() || !form.rdp_program.trim() : !form.target_url);
 
   return (
     <>
@@ -256,6 +258,7 @@ export default function AppFormModal({
                 />
               </div>
 
+              {form.mode !== 'rdp' && (
               <div>
                 <label className="block text-sm font-medium text-gray-600 dark:text-gray-300 mb-1">{a.targetUrlLabel}</label>
                 <input
@@ -271,6 +274,7 @@ export default function AppFormModal({
                   </p>
                 )}
               </div>
+              )}
 
                 {editing === 'new' && (
                   <div className="rounded-2xl border border-gray-100 dark:border-gray-800 bg-gray-50/60 dark:bg-gray-950/50 p-4">
@@ -298,7 +302,7 @@ export default function AppFormModal({
 
               <div>
                 <label className="block text-sm font-medium text-gray-600 dark:text-gray-300 mb-1">{a.connection}</label>
-                <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-5">
+                <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-6">
                   {visibleModeOptions.map((opt) => (
                     <button
                       key={opt.value}
@@ -340,6 +344,8 @@ export default function AppFormModal({
                   </p>
                 </div>
               )}
+
+              {form.mode === 'rdp' && <RdpFields form={form} setForm={setForm} a={a} />}
 
               {form.mode === 'redirect' && (
                 <div className="grid grid-cols-[1fr_auto] gap-4 p-3 bg-blue-50 dark:bg-blue-950/40 rounded-xl border border-blue-100 dark:border-blue-900/50">
@@ -417,7 +423,7 @@ export default function AppFormModal({
                     <button
                       type="button"
                       onClick={handleSaveAndAssignGroups}
-                      disabled={saving || !form.name || !form.slug || !form.target_url}
+                      disabled={saving || incomplete}
                       className="inline-flex items-center gap-2 px-4 py-2.5 text-sm font-semibold text-dark dark:text-white bg-accent hover:bg-accent/80 dark:bg-accent-dark dark:hover:bg-accent-dark/90 shadow-xs shadow-accent/20 dark:shadow-black/30 rounded-xl transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
                     >
                       <Users className="w-4 h-4" />
@@ -445,7 +451,7 @@ export default function AppFormModal({
                   <button
                     type="button"
                     onClick={handleSave}
-                    disabled={saving || !form.name || !form.slug || !form.target_url}
+                    disabled={saving || incomplete}
                     className="flex items-center gap-2 px-5 py-2.5 bg-dark text-white rounded-xl font-semibold text-sm hover:bg-gray-800 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
                   >
                     <Save className="w-4 h-4" />

@@ -86,6 +86,7 @@ export function getStartupConfig() {
     AZURE_TENANT_ID: isSet(azureTenantId) ? REDACTED : '[missing]',
     AZURE_REDIRECT_URI: azureRedirectUri,
     JWT_SECRET: isSet(jwtSecret) ? REDACTED : '[missing]',
+    RDP_SIGNING: process.env.RDP_SIGNING_CERT && process.env.RDP_SIGNING_KEY ? REDACTED : '[empty]',
     ADMIN_EMAILS: adminEmails ? `${adminEmails.split(',').filter(Boolean).length} owner configured` : '[empty]',
   };
 }

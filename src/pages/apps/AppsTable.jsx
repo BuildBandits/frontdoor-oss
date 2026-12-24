@@ -59,7 +59,7 @@ export default function AppsTable({
     [apps, sortFns],
   );
 
-  const modeLabel = (mode) => (mode === 'redirect' ? t.redirectSso : mode === 'internal-link' ? t.internalLink : mode === 'shared-cookie' ? t.sharedCookie : mode === 'entra-app' ? t.entraApp : t.link);
+  const modeLabel = (mode) => (mode === 'redirect' ? t.redirectSso : mode === 'internal-link' ? t.internalLink : mode === 'shared-cookie' ? t.sharedCookie : mode === 'entra-app' ? t.entraApp : mode === 'rdp' ? t.rdpApp : t.link);
   // Checklist options come from the whole catalog, not the searched rows: a checklist keeps
   // the checked values, so a value missing from the options would be filtered out unseen.
   const modeValues = [...new Set(catalogApps.map(getMode))].sort();
@@ -131,6 +131,7 @@ export default function AppsTable({
             : app.mode === 'internal-link' ? 'bg-emerald-100 text-emerald-700'
             : app.mode === 'shared-cookie' ? 'bg-accent/10 text-accent-dark'
             : app.mode === 'entra-app' ? 'bg-violet-100 text-violet-700'
+            : app.mode === 'rdp' ? 'bg-sky-100 text-sky-800'
             : 'bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-300'
         }`}>
           {modeLabel(app.mode)}

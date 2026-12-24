@@ -8,6 +8,7 @@ import { backfillMediaLibrary } from './services/mediaAssets.js';
 import { purgeResolvedNotifications } from './services/notifications.js';
 import { findLargeAppIcons, LARGE_ICON_THRESHOLD_BYTES } from './services/appIcons.js';
 import { startBackupScheduler } from './services/backupScheduler.js';
+import { checkRdpSigning } from './services/rdpSigning.js';
 import { sweepExpiredSessions } from './services/impersonation.js';
 
 const PORT = process.env.PORT || 3001;
@@ -116,6 +117,14 @@ try {
   console.error(`Frontdoor media library backfill failed: ${error.message}`);
 }
 
+function runRdpSigningCheck() {
+  try {
+    checkRdpSigning();
+  } catch (error) {
+    console.error(`Frontdoor RDP signing check failed: ${error.message}`);
+  }
+}
+
 createApp().listen(PORT, () => {
   console.log(`Frontdoor running on port ${PORT}`);
   logDatabaseBackedSettings();
@@ -127,4 +136,7 @@ createApp().listen(PORT, () => {
   const impersonationSweepTimer = setInterval(runImpersonationSweep, 60 * 1000);
   impersonationSweepTimer.unref?.();
   startBackupScheduler();
+  runRdpSigningCheck();
+  const rdpSigningTimer = setInterval(runRdpSigningCheck, 60 * 60 * 1000);
+  rdpSigningTimer.unref?.();
 });

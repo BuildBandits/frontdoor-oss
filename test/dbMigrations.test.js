@@ -166,3 +166,40 @@ test('legacy audit table gains the impersonation target type and session column'
     fs.rmSync(dir, { recursive: true, force: true });
   }
 });
+
+test('a 1.9.0 database accepts RDP apps and keeps apps and their groups', () => {
+  const { dir, databasePath } = createLegacyDatabase('');
+  try {
+    // Current schema, with the apps table put back to its 1.9.0 form.
+    assert.equal(startServerDatabase(databasePath).status, 0);
+    const legacy = new Database(databasePath);
+    legacy.pragma('foreign_keys = OFF');
+    const sql = legacy.prepare("SELECT sql FROM sqlite_master WHERE name = 'apps'").get().sql
+      .replace(", 'rdp')", ')').replace(/, rdp_\w+ (TEXT|INTEGER)/g, '');
+    assert.ok(!sql.includes('rdp'));
+    legacy.exec(`DROP TABLE apps; ${sql};
+      INSERT INTO apps (id, name, slug, icon_file_name, target_url, mode, sso_method, tags) VALUES ('a-1', 'App', 'app-1', 'icon.png', 'https://app.example.com', 'shared-cookie', 'POST', '["x"]');
+      INSERT INTO user_groups (id, name) VALUES ('g-1', 'One');
+      INSERT INTO app_permissions (app_id, group_id) VALUES ('a-1', 'g-1');`);
+    const before = legacy.prepare("SELECT * FROM apps WHERE id = 'a-1'").get();
+    legacy.close();
+
+    const result = startServerDatabase(databasePath);
+    assert.equal(result.status, 0, result.stderr);
+    const migrated = new Database(databasePath);
+    assert.deepEqual(migrated.prepare("SELECT * FROM apps WHERE id = 'a-1'").get(), {
+      ...before, rdp_server: null, rdp_program: null, rdp_clipboard: null, rdp_drives: null,
+    });
+    assert.equal(migrated.prepare("SELECT COUNT(*) AS n FROM app_permissions WHERE app_id = 'a-1'").get().n, 1);
+    migrated.exec("INSERT INTO apps (id, name, slug, target_url, mode, rdp_server) VALUES ('a-2', 'Rdp', 'rdp-1', '', 'rdp', 'rds01.contoso.com')");
+    migrated.close();
+
+    // The next start must not rebuild the table again, which would drop the settings.
+    assert.equal(startServerDatabase(databasePath).status, 0);
+    const again = new Database(databasePath);
+    assert.equal(again.prepare("SELECT rdp_server FROM apps WHERE id = 'a-2'").get().rdp_server, 'rds01.contoso.com');
+    again.close();
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});

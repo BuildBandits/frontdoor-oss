@@ -319,6 +319,7 @@ export default function AdminUsers() {
     if (mode === 'internal-link') return t.internalLink;
     if (mode === 'shared-cookie') return t.sharedCookie;
     if (mode === 'entra-app') return t.entraApp;
+    if (mode === 'rdp') return t.rdpApp;
     return t.link;
   };
   const appModeBadgeClass = (mode) => {
@@ -326,6 +327,7 @@ export default function AdminUsers() {
     if (mode === 'internal-link') return 'bg-emerald-100 text-emerald-700';
     if (mode === 'shared-cookie') return 'bg-accent/10 text-accent-dark';
     if (mode === 'entra-app') return 'bg-violet-100 text-violet-700';
+    if (mode === 'rdp') return 'bg-sky-100 text-sky-800';
     return 'bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-300';
   };
   const formatDate = (iso) => (iso ? formatLocalDateTime(iso, { locale: ui.common.dateLocale, timeZone }) || iso : t.noLogin);

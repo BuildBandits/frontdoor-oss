@@ -5,6 +5,7 @@ import AppIcon from './AppIcon';
 import Tooltip from './Tooltip';
 import Modal from './Modal';
 import api from '../services/api';
+import { openApp } from '../utils/openApp';
 
 // Tags shown on a card; the rest are summarized as +N so the tag row stays one line.
 const MAX_CARD_TAGS = 3;
@@ -18,6 +19,7 @@ const AppCard = forwardRef(function AppCard(
   const isInternalLink = app.mode === 'internal-link';
   const isSharedCookie = app.mode === 'shared-cookie';
   const isEntraApp = app.mode === 'entra-app';
+  const isRdpApp = app.mode === 'rdp';
   const hasLongDesc = app.long_description?.trim();
   const tags = Array.isArray(app.tags) ? app.tags : [];
   const description = app.description || '';
@@ -26,16 +28,16 @@ const AppCard = forwardRef(function AppCard(
   const handleClick = () => {
     // Set by Home while an admin acts as another user: apps stay closed.
     if (labels.appUnavailable) return;
-    // Fire-and-forget access tracking. For mode='redirect' and
-    // mode='entra-app' the server already logs via the dedicated redirect
-    // endpoint, so we skip the explicit track call to avoid duplicate rows.
+    // Fire-and-forget access tracking. For mode='redirect', 'entra-app' and
+    // 'rdp' the server already logs via the dedicated endpoint, so we skip
+    // the explicit track call to avoid duplicate rows.
     // For redirect-plain / internal-link / shared-cookie modes the browser goes directly to
     // target_url with no server round-trip, so this is the only signal the
     // server gets. Errors are swallowed — tracking must not block navigation.
-    if (app.mode !== 'redirect' && app.mode !== 'entra-app') {
+    if (!['redirect', 'entra-app', 'rdp'].includes(app.mode)) {
       api.post(`/apps/${app.slug}/track-access`).catch(() => {});
     }
-    window.open(app.url, '_blank', 'noopener');
+    openApp(app);
   };
 
   const handleInfo = (e) => {
@@ -117,6 +119,9 @@ const AppCard = forwardRef(function AppCard(
             )}
             {showModeBadges && isExternal && (
               <span className="text-[10px] font-medium text-gray-400 dark:text-gray-500 bg-gray-100 dark:bg-gray-800 px-1.5 py-0.5 rounded-sm">{getLabel('externalBadgeShort')}</span>
+            )}
+            {showModeBadges && isRdpApp && (
+              <span className="text-[10px] font-medium text-sky-700 bg-sky-100 dark:bg-sky-950/40 dark:text-sky-200 px-1.5 py-0.5 rounded-sm">RDP</span>
             )}
             {showModeBadges && isInternalLink && (
               <span className="text-[10px] font-medium text-emerald-700 bg-emerald-100 dark:bg-emerald-950/40 dark:text-emerald-200 px-1.5 py-0.5 rounded-sm">{getLabel('internalLinkBadgeShort')}</span>
@@ -234,6 +239,9 @@ const AppCard = forwardRef(function AppCard(
             {showModeBadges && isExternal && (
               <span className="text-[10px] font-medium text-gray-400 dark:text-gray-500 bg-gray-100 dark:bg-gray-800 px-1.5 py-0.5 rounded-sm">{getLabel('externalBadgeShort')}</span>
             )}
+            {showModeBadges && isRdpApp && (
+              <span className="text-[10px] font-medium text-sky-700 bg-sky-100 dark:bg-sky-950/40 dark:text-sky-200 px-1.5 py-0.5 rounded-sm">RDP</span>
+            )}
             {showModeBadges && isInternalLink && (
               <span className="text-[10px] font-medium text-emerald-700 bg-emerald-100 dark:bg-emerald-950/40 dark:text-emerald-200 px-1.5 py-0.5 rounded-sm">{getLabel('internalLinkBadgeShort')}</span>
             )}
@@ -315,7 +323,7 @@ function InfoModal({ app, onClose, labels = {} }) {
         />
         {!labels.appUnavailable && <div className="mt-6 pt-4 border-t border-gray-100 dark:border-gray-800">
           <button
-            onClick={() => { onClose(); window.open(app.url, '_blank', 'noopener'); }}
+            onClick={() => { onClose(); openApp(app); }}
             className="w-full py-3 bg-dark text-white rounded-xl font-semibold text-sm hover:bg-gray-800 transition-colors"
           >
             {typeof labels.openAppNamed === 'function' ? labels.openAppNamed(app.name) : app.name}

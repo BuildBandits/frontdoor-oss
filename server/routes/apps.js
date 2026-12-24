@@ -17,8 +17,12 @@ import { getLinkableAppIconFileName } from '../services/mediaAssets.js';
 import { isValidEntraApplicationId, normalizeEntraApplicationId } from '../../shared/entra.js';
 import { APP_SLUG_ERROR_CODES, normalizeAppSlug, validateAppSlug } from '../../shared/appSlug.js';
 import { TARGET_URL_ERROR_CODES, validateTargetUrl } from '../../shared/targetUrl.js';
+import { parseRdpSettings } from '../../shared/rdpApp.js';
+import { buildRdpFile } from '../services/rdpFile.js';
+import { checkRdpSigning, isRdpSigningAvailable } from '../services/rdpSigning.js';
 
 const router = express.Router();
+const APP_MODES = ['redirect', 'redirect-plain', 'internal-link', 'shared-cookie', 'entra-app', 'rdp'];
 
 function buildGroupFilterClause(groupIds) {
   const placeholders = groupIds.map(() => '?').join(', ');
@@ -56,6 +60,8 @@ router.get('/', authenticate, (req, res) => {
       ? `/api/apps/${app.slug}/sso-redirect`
       : app.mode === 'entra-app'
       ? `/api/apps/${app.slug}/entra-redirect`
+      : app.mode === 'rdp'
+      ? `/api/apps/${app.slug}/rdp`
       : app.target_url; // redirect-plain, internal-link, and shared-cookie link directly
     const tags = parseTags(app.tags);
     return { ...app, url, tags, iconUrl: iconUrlForApp(app) };
@@ -74,6 +80,8 @@ router.get('/:slug/sso-redirect', authenticate, (req, res) => {
     return res.status(404).json({ error: 'App not found', code: 'app_not_found' });
   }
   if (req.impersonation) return refuseLaunchWhileImpersonating(req, res, app);
+  // RDP apps have their own endpoint, with its own checks and access log.
+  if (app.mode === 'rdp') return res.redirect(`/api/apps/${app.slug}/rdp`);
 
   // RBAC check: user must have group permission (applies to every mode)
   const accessibleGroupIds = getAccessibleGroupIdsForUser(req.user.id);
@@ -228,6 +236,56 @@ router.get('/:slug/entra-redirect', authenticate, (req, res) => {
   res.redirect(launcherUrl);
 });
 
+// RDP app endpoint: downloads the signed .rdp file
+router.get('/:slug/rdp', authenticate, (req, res) => {
+  const app = db
+    .prepare("SELECT * FROM apps WHERE slug = ? AND is_active = 1 AND mode = 'rdp'")
+    .get(req.params.slug);
+
+  if (!app) {
+    return res.status(404).json({ error: 'App not found', code: 'app_not_found' });
+  }
+  if (req.impersonation) return refuseLaunchWhileImpersonating(req, res, app);
+
+  const accessibleGroupIds = getAccessibleGroupIdsForUser(req.user.id);
+  const { clause, params } = buildGroupFilterClause(accessibleGroupIds);
+  const hasAccess = accessibleGroupIds.length > 0
+    && db.prepare(`SELECT 1 FROM app_permissions WHERE app_id = ? AND group_id ${clause}`).get(app.id, ...params);
+  if (!hasAccess) return res.status(403).json({ error: 'Access denied', code: 'access_denied' });
+
+  const file = buildRdpFile(app);
+  if (!file) {
+    // Never served unsigned: users would learn to accept files from unknown publishers.
+    checkRdpSigning();
+    return res.status(503).json({ error: 'This app cannot be opened right now: contact an administrator', code: 'rdp_signing_unavailable' });
+  }
+
+  try {
+    db.prepare(
+      'INSERT INTO access_logs (user_id, app_id, ip_address, user_agent) VALUES (?, ?, ?, ?)'
+    ).run(req.user.id, app.id, req.ip, req.get('user-agent'));
+  } catch (e) {
+    console.error('Access log write failed:', e.message);
+  }
+
+  void dispatchPluginEvent('app.access', {
+    app: { id: app.id, slug: app.slug, name: app.name, mode: app.mode },
+    user: { id: req.user.id, email: req.user.email, role: req.user.role },
+    channel: 'rdp',
+  }, {
+    actorId: req.user.id,
+    source: 'apps.rdp',
+    appId: app.id,
+  });
+
+  res.set({
+    'Content-Type': 'application/x-rdp',
+    'Content-Disposition': `attachment; filename="${app.slug}.rdp"`,
+    'Cache-Control': 'no-store',
+  });
+  res.send(file);
+});
+
 // Track an access to an app. Frontend fires this fire-and-forget before opening
 // the target URL in a new tab, so we can record access events for apps that
 // don't go through the /sso-redirect (or /entra-redirect) server round-trip
@@ -342,6 +400,7 @@ router.get('/all', authenticate, isAdminViewer, (req, res) => {
       iconUrl: iconUrlForApp(app),
       groupIds: groupIdsByAppId.get(app.id) || [],
     })),
+    rdpAvailable: isRdpSigningAvailable(),
   });
 });
 
@@ -392,6 +451,7 @@ function isAppModeEnabled(mode, branding = getBrandingSettings()) {
   if (mode === 'shared-cookie') return branding.showSharedCookieMode !== false;
   if (mode === 'redirect') return branding.showRedirectSsoMode !== false;
   if (mode === 'entra-app') return branding.showEntraAppMode !== false;
+  if (mode === 'rdp') return isRdpSigningAvailable();
   return false;
 }
 
@@ -490,20 +550,21 @@ function buildCloneSlug(originalSlug) {
 router.post('/', authenticate, isAdminEditor, async (req, res) => {
   let createdAppId = null;
   try {
-    const { name, slug, description, long_description, icon, iconDataUrl, iconSvgText, iconAssetId, target_url, sort_order, mode, sso_endpoint, sso_method, tags, removeIconAsset, groupIds } = req.body;
+    const { name, slug, description, long_description, icon, iconDataUrl, iconSvgText, iconAssetId, sort_order, mode, sso_endpoint, sso_method, tags, removeIconAsset, groupIds } = req.body;
     const normalizedGroupIds = Array.isArray(groupIds)
       ? [...new Set(groupIds.filter((groupId) => typeof groupId === 'string' && groupId.trim()))]
       : [];
 
-    if (!name || !slug || !target_url) {
+    const target_url = mode === 'rdp' ? '' : req.body.target_url;
+    if (!name || !slug || (!target_url && mode !== 'rdp')) {
       return res.status(400).json({ error: 'name, slug, and target_url are required', code: 'app_required_fields' });
     }
 
     const slugError = validateAppSlug(slug);
     if (slugError) return res.status(400).json({ error: slugError, code: APP_SLUG_ERROR_CODES[slugError] || 'slug_invalid' });
 
-    if (mode && !['redirect', 'redirect-plain', 'internal-link', 'shared-cookie', 'entra-app'].includes(mode)) {
-      return res.status(400).json({ error: 'mode must be redirect, redirect-plain, internal-link, shared-cookie, or entra-app', code: 'invalid_app_mode' });
+    if (mode && !APP_MODES.includes(mode)) {
+      return res.status(400).json({ error: 'mode must be redirect, redirect-plain, internal-link, shared-cookie, entra-app, or rdp', code: 'invalid_app_mode' });
     }
     if (sso_method && !['GET', 'POST'].includes(sso_method)) {
       return res.status(400).json({ error: 'sso_method must be GET or POST', code: 'invalid_sso_method' });
@@ -514,7 +575,10 @@ router.post('/', authenticate, isAdminEditor, async (req, res) => {
       return res.status(400).json({ error: 'Selected app mode is disabled by personalization settings', code: 'app_mode_disabled' });
     }
 
-    const urlError = validateTargetUrl(target_url, requestedMode);
+    const rdp = requestedMode === 'rdp' ? parseRdpSettings(req.body) : null;
+    if (rdp?.error) return res.status(400).json({ error: rdp.error, code: rdp.code });
+
+    const urlError = rdp ? null : validateTargetUrl(target_url, requestedMode);
     if (urlError) return res.status(400).json({ error: urlError, code: TARGET_URL_ERROR_CODES[urlError] || 'target_url_invalid' });
 
     const normalizedSsoEndpoint = requestedMode === 'entra-app'
@@ -560,6 +624,13 @@ router.post('/', authenticate, isAdminEditor, async (req, res) => {
     const insertPermission = db.prepare('INSERT OR IGNORE INTO app_permissions (app_id, group_id) VALUES (?, ?)');
     const createApp = db.transaction(() => {
       insertApp.run(id, name, slug, description || '', long_description || '', iconChange.icon || '📦', iconChange.icon_file_name, target_url, sort_order || 0, requestedMode, normalizedSsoEndpoint, sso_method || 'GET', JSON.stringify(normalizedTags));
+      if (rdp) {
+        db.prepare(`
+          UPDATE apps SET rdp_server = @rdp_server, rdp_program = @rdp_program,
+            rdp_clipboard = @rdp_clipboard, rdp_drives = @rdp_drives
+          WHERE id = @id
+        `).run({ ...rdp.settings, id });
+      }
       for (const groupId of normalizedGroupIds) {
         insertPermission.run(id, groupId);
       }
@@ -583,7 +654,7 @@ router.post('/', authenticate, isAdminEditor, async (req, res) => {
 router.put('/:id', authenticate, isAdminEditor, async (req, res) => {
   try {
     const { id } = req.params;
-    const { name, slug, description, long_description, icon, iconDataUrl, iconSvgText, iconAssetId, removeIconAsset, target_url, is_active, sort_order, mode, sso_endpoint, sso_method, tags } = req.body;
+    const { name, slug, description, long_description, icon, iconDataUrl, iconSvgText, iconAssetId, removeIconAsset, is_active, sort_order, mode, sso_endpoint, sso_method, tags } = req.body;
 
     const existing = db.prepare('SELECT * FROM apps WHERE id = ?').get(id);
     if (!existing) {
@@ -603,6 +674,7 @@ router.put('/:id', authenticate, isAdminEditor, async (req, res) => {
     }
 
     const nextMode = mode !== undefined ? mode : existing.mode;
+    const target_url = nextMode === 'rdp' ? '' : req.body.target_url;
 
     if (name !== undefined && (typeof name !== 'string' || !name.trim())) {
       return res.status(400).json({ error: 'name, slug, and target_url are required', code: 'app_required_fields' });
@@ -611,13 +683,13 @@ router.put('/:id', authenticate, isAdminEditor, async (req, res) => {
     // The URL is checked against the resulting mode also when only the mode changes
     // (e.g. a private-network internal link switched to an external mode).
     const urlToValidate = target_url !== undefined ? target_url : (nextMode !== existing.mode ? existing.target_url : undefined);
-    if (urlToValidate !== undefined) {
+    if (urlToValidate !== undefined && nextMode !== 'rdp') {
       const urlError = validateTargetUrl(urlToValidate, nextMode);
       if (urlError) return res.status(400).json({ error: urlError, code: TARGET_URL_ERROR_CODES[urlError] || 'target_url_invalid' });
     }
 
-    if (mode !== undefined && !['redirect', 'redirect-plain', 'internal-link', 'shared-cookie', 'entra-app'].includes(mode)) {
-      return res.status(400).json({ error: 'mode must be redirect, redirect-plain, internal-link, shared-cookie, or entra-app', code: 'invalid_app_mode' });
+    if (mode !== undefined && !APP_MODES.includes(mode)) {
+      return res.status(400).json({ error: 'mode must be redirect, redirect-plain, internal-link, shared-cookie, entra-app, or rdp', code: 'invalid_app_mode' });
     }
     if (sso_method !== undefined && !['GET', 'POST'].includes(sso_method)) {
       return res.status(400).json({ error: 'sso_method must be GET or POST', code: 'invalid_sso_method' });
@@ -626,6 +698,9 @@ router.put('/:id', authenticate, isAdminEditor, async (req, res) => {
     if (mode !== undefined && mode !== existing.mode && !isAppModeEnabled(mode)) {
       return res.status(400).json({ error: 'Selected app mode is disabled by personalization settings', code: 'app_mode_disabled' });
     }
+
+    const rdp = nextMode === 'rdp' ? parseRdpSettings(req.body, existing) : null;
+    if (rdp?.error) return res.status(400).json({ error: rdp.error, code: rdp.code });
 
     const normalizedSsoEndpoint = nextMode === 'entra-app'
       ? normalizeEntraEndpoint(sso_endpoint !== undefined ? sso_endpoint : existing.sso_endpoint)
@@ -665,6 +740,7 @@ router.put('/:id', authenticate, isAdminEditor, async (req, res) => {
       sso_endpoint: normalizedSsoEndpoint,
       sso_method,
       tags: normalizedTags !== undefined ? JSON.stringify(normalizedTags) : undefined,
+      ...rdp?.settings,
     };
     const next = { ...existing };
     for (const [column, value] of Object.entries(requested)) {
@@ -819,6 +895,10 @@ router.post('/bulk', (req, res) => {
   const auditEntries = [];
   const upsert = db.transaction(() => {
     for (const app of appList) {
+      if (app.mode === 'rdp' || (app.slug && db.prepare("SELECT 1 FROM apps WHERE slug = ? AND mode = 'rdp'").get(app.slug))) {
+        results.push({ slug: app.slug, status: 'skipped', reason: 'RDP apps are managed in the admin pages only' });
+        continue;
+      }
       if (!app.slug || !app.name || !app.target_url) {
         results.push({ slug: app.slug, status: 'skipped', reason: 'missing slug, name, or target_url' });
         continue;
@@ -834,7 +914,7 @@ router.post('/bulk', (req, res) => {
         continue;
       }
 
-      if (app.mode && !['redirect', 'redirect-plain', 'internal-link', 'shared-cookie', 'entra-app'].includes(app.mode)) {
+      if (app.mode && !APP_MODES.includes(app.mode)) {
         results.push({ slug: app.slug, status: 'skipped', reason: 'invalid mode' });
         continue;
       }
