@@ -6,6 +6,10 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 
 ## [Unreleased]
 
+### Security
+
+- **Inter font served by Frontdoor**: the font is now part of the build instead of being loaded from Google Fonts, so browsers no longer send their IP address and user agent to Google. The Content Security Policy no longer allows `fonts.googleapis.com` and `fonts.gstatic.com`.
+
 ## [1.9.0] — 2026-12-22
 
 Frontdoor can now back itself up on a schedule, and deleting a group by mistake is harder to do and easier to undo: the confirmation shows what the deletion affects, the audit log keeps the full content of the group, and the groups of an app are managed without leaving the *Apps* page.
